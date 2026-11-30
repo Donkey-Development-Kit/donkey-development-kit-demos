@@ -61,18 +61,27 @@ def span_to_dict(span: Any) -> dict[str, Any]:
     }
 
 
+def _call_spans() -> tuple[Any, ...]:
+    """Finished spans minus the per-run roll-up (`donkey.run`, SDK 0.3.0+).
+
+    The dev panel and the story checks are about the governed calls; the run span
+    only aggregates them and always finishes last, so it would shadow the call.
+    """
+    return tuple(s for s in _exporter.get_finished_spans() if s.name != "donkey.run")
+
+
 def recent_spans(limit: int = 20) -> list[dict[str, Any]]:
-    spans = list(_exporter.get_finished_spans())
+    spans = list(_call_spans())
     return [span_to_dict(s) for s in spans[-limit:]][::-1]
 
 
 def finished_spans() -> tuple[Any, ...]:
     """Full spans for story checks, including status descriptions and events."""
-    return _exporter.get_finished_spans()
+    return _call_spans()
 
 
 def latest_span() -> dict[str, Any] | None:
-    spans = list(_exporter.get_finished_spans())
+    spans = list(_call_spans())
     return span_to_dict(spans[-1]) if spans else None
 
 
