@@ -205,7 +205,8 @@ async def story(exporter: InMemorySpanExporter) -> None:
         say.ok("Reviewer approved, gateway refused, and the post-request effect never ran")
 
     say.step(6, "Audit identity and correlation, never tool arguments")
-    spans = exporter.get_finished_spans()
+    # 0.3.0 also exports a `donkey.run` span per run; these are the approval spans only.
+    spans = [s for s in exporter.get_finished_spans() if s.name != "donkey.run"]
     events = [
         (event.name, dict(event.attributes or {}))
         for span in spans
