@@ -185,7 +185,11 @@ async def _main() -> None:
                         json={"model": "local-model", "messages": []},
                     )
             assert await asyncio.to_thread(donkey.flush_telemetry, timeout_s=2.0)
-            run_attrs = [attributes(s) for s in received[1:]]
+            # 0.3.0 also exports a `donkey.run` span that rolls the run's cost up; this
+            # step is about the three model-call spans inside it.
+            run_attrs = [
+                attributes(s) for s in received[1:] if s.name == "donkey.llm.chat"
+            ]
             assert len(run_attrs) == 3
             assert {a["donkey.correlation_id"] for a in run_attrs} == {"ticket-4417"}
             assert {a["donkey.cost.team"] for a in run_attrs} == {"support"}
@@ -311,13 +315,15 @@ async def _main() -> None:
             elapsed = time.monotonic() - start
             assert flushed is True
             assert elapsed < 3.0, "local flush exceeded timeout plus scheduling allowance"
-            assert len(received) == 7, len(received)
-            attrs = [{a.key: a.value.string_value for a in s.attributes} for s in received]
+            # The run spans (0.3.0) arrive too; the seven model-call spans are the story.
+            calls = [s for s in received if s.name == "donkey.llm.chat"]
+            assert len(calls) == 7, len(received)
+            attrs = [{a.key: a.value.string_value for a in s.attributes} for s in calls]
             for run_id, source in expected:
                 match = [a for a in attrs if a.get("donkey.correlation_id") == run_id]
                 assert len(match) == 1
                 assert match[0]["donkey.correlation_id.source"] == source
-            assert received[-1].status.code == 2  # OTLP STATUS_CODE_ERROR
+            assert calls[-1].status.code == 2  # OTLP STATUS_CODE_ERROR
             assert attrs[-1]["donkey.policy.type"] == "pii_detected"
             assert attrs[-1]["donkey.policy.decision"] == "refuse"
             assert all(GEN_AI_PROMPT not in a and GEN_AI_COMPLETION not in a for a in attrs)
@@ -331,7 +337,7 @@ async def _main() -> None:
             say.field("flush result", flushed)
             say.field("OTLP spans received", len(received))
             say.ok(
-                "DDK-owned flush delivered seven queued spans; adopted/minted sources and refusal ERROR checked"
+                "DDK-owned flush delivered seven queued model-call spans plus the run spans; adopted/minted sources and refusal ERROR checked"
             )
             say.ok("Prompt/completion absent; incoming cost claim was not adopted")
             say.pause()
@@ -361,7 +367,7 @@ async def _main() -> None:
             assert not exporter.get_finished_spans()
             assert await asyncio.to_thread(host.force_flush, timeout_millis=2000)
             assert len(exporter.get_finished_spans()) == 1
-            assert len(received) == 7
+            assert len([s for s in received if s.name == "donkey.llm.chat"]) == 7
             say.ok(
                 "Host provider wins; DDK flush leaves host queue alone; host flush exports it"
             )

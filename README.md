@@ -18,7 +18,7 @@ running model chat against `donkey mock` and protocol stories through scoped
 MCP/A2A simulation. Try the static replay on
 **[GitHub Pages](https://demos.donkey-kit.dev/)**,
 or run it live locally with `demos/showcase/run.sh`. The catalog covers SDK
-`0.2.3` (55 cards), grouped by Model, MCP, A2A, Identity & Approvals,
+`0.3.0` (55 cards), grouped by Model, MCP, A2A, Identity & Approvals,
 Observability and Developer tooling: live chat cards for typed refusals (including regex prompt
 guard, request rate limit, CIBA pending/denied, terminal kill handling and
 refusal reactions, all against the simulator) plus descriptive-only cards that
@@ -287,7 +287,7 @@ source .venv/bin/activate      # once per terminal
 python -m pip install -e .
 
 # 2. The SDK. Either the release this branch tracks, from PyPI…
-python -m pip install -e ".[full]"      # donkey-kit 0.2.3 + langchain + mcp + langchain-mcp-adapters
+python -m pip install -e ".[full]"      # donkey-kit 0.3.0 + langchain + mcp + langchain-mcp-adapters
 
 #    …or your own checkout, on the matching SDK branch (main here)
 python -m pip install -e "../donkey-development-kit/python[llm,local,test,cli,otel,langgraph,openai-agents,mcp,a2a]" "langchain-mcp-adapters"
