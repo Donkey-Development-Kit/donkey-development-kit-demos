@@ -65,10 +65,10 @@ print(donkey.budget.remaining)   # updated in-band from the response""",
         "icon": "🧭",
         "title": "OpenAI Agents SDK deep adapter",
         "badge": "shipped",
-        "blurb": "The second deep adapter, next to LangGraph: "
+        "blurb": "The second deep adapter, next to LangGraph (Google ADK is the third): "
         "donkey.openai_agents.model() returns a native OpenAIChatCompletionsModel on "
-        "a governed AsyncOpenAI. Both adapters run the full conformance suite in CI; "
-        "the other six adapters are connection_kwargs()-only.",
+        "a governed AsyncOpenAI. All three run the full conformance suite in CI; "
+        "the other five adapters are connection_kwargs()-only.",
         "action": "info",
         "prompt": "",
         "model": "gpt-5.1",
@@ -76,7 +76,7 @@ print(donkey.budget.remaining)   # updated in-band from the response""",
         "round-trip is live-verified. Conformance, correlation into tools and "
         "needs_approval pauses are tested offline against the simulator. The model is "
         "Chat Completions only, so namespaced/deferred tools need a Responses model "
-        "you build yourself. Shallow adapters keep native hooks too, e.g. ADK "
+        "you build yourself. Other adapters keep native hooks too, e.g. ADK "
         "last_call_bridged(LiteLlm) carries donkey.last_call into a hand-built "
         "model's after_model_callback.",
         "without": """# Without DDK — you hand-wire the client, and the agent run is ungoverned.
