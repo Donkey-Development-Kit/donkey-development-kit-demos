@@ -274,11 +274,11 @@ def act_5_honesty() -> None:
         "adapters themselves are held to three bars (docs/verified-apis.md §8):"
     )
     say.bullet(
-        "Conformance-tested against the simulator: the raw client, LangGraph and "
-        "the OpenAI Agents SDK."
+        "Conformance-tested against the simulator: the raw client, LangGraph, "
+        "the OpenAI Agents SDK and ADK's model()."
     )
     say.bullet(
-        "Signature-confirmed offline: every other adapter, ADK's model() included. "
+        "Signature-confirmed offline: every other adapter. "
         "The SDK's scripts/verify_frameworks.py builds each native object against "
         "the installed framework; Agent Framework's model= kwarg (not model_id) is "
         "confirmed that way against 1.19.0."
