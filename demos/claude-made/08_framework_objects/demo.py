@@ -5,8 +5,8 @@ real `langchain_openai.ChatOpenAI`, so everything LangChain can do with a chat
 model still works, and nothing new appears in your stack traces.
 
 The roster is deliberately uneven, and it is worth saying why rather than
-implying eight equal integrations. Three frameworks — LangGraph, the OpenAI
-Agents SDK and Google ADK — are the deep, conformance-gated adapters. The other five are
+implying eight equal integrations. Four frameworks — LangGraph, the OpenAI
+Agents SDK, Google ADK and Strands — are the deep, conformance-gated adapters. The other four are
 supported at the `connection_kwargs()` level, where most get base URL, headers
 and client configuration to spread onto the framework's own constructor. The
 Agents SDK's `connection_kwargs()` shows why the accessor is shaped per
@@ -48,7 +48,7 @@ DEMO_CONFIG = DonkeyConfig(
 ROSTER = [
     ("langgraph", "chat_model", True, "deep — conformance-gated"),
     ("adk", "model", True, "deep — conformance-gated"),
-    ("strands", "model", True, "connection_kwargs()"),
+    ("strands", "model", True, "deep — conformance-gated"),
     ("agent_framework", "chat_client", True, "connection_kwargs() + policy_middleware(); model="),
     ("openai_agents", "model", True, "deep; connection_kwargs() → {openai_client}"),
     ("anthropic", "client", False, "connection_kwargs(); native route needs Format=Anthropic"),
@@ -143,7 +143,7 @@ def act_2_connection_kwargs(donkey: Donkey) -> None:
         "the supported surface."
     )
     say.note(
-        "LangGraph, the Agents SDK and ADK are the adapters held to the conformance "
+        "LangGraph, the Agents SDK, ADK and Strands are the adapters held to the conformance "
         "bar. LangGraph keeps ChatOpenAI on /chat/completions (use_responses_api=False), the one route "
         "every upstream behind an OpenAI-format proxy serves; pass "
         "use_responses_api=True to opt into /responses on an OpenAI-routed proxy."
@@ -275,7 +275,7 @@ def act_5_honesty() -> None:
     )
     say.bullet(
         "Conformance-tested against the simulator: the raw client, LangGraph, "
-        "the OpenAI Agents SDK and ADK's model()."
+        "the OpenAI Agents SDK, ADK's model() and Strands' model()."
     )
     say.bullet(
         "Signature-confirmed offline: every other adapter. "
@@ -310,6 +310,6 @@ if __name__ == "__main__":
     preflight.cli(
         main,
         title="Demo 08 — native framework objects",
-        subtitle="Three deep adapters, five at connection_kwargs(), and no wrappers anywhere.",
+        subtitle="Four deep adapters, four at connection_kwargs(), and no wrappers anywhere.",
         target="offline",
     )
