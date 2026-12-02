@@ -249,14 +249,14 @@ Good filler if you are running ahead; safe to cut entirely if behind.
 
 ### 08 — framework objects
 
-**Say:** "Three deep adapters, five at `connection_kwargs()`. That is a deliberate
+**Say:** "Four deep adapters, four at `connection_kwargs()`. That is a deliberate
 cut, not a roadmap gap." The uneven roster is easier to defend when you name it
 first.
 
 **Point at:** `connection_kwargs()` being the *entire supported surface* for
-five of the eight — which makes it the most load-bearing method in the module,
-not the least. LangGraph, the Agents SDK and ADK are the adapters held to the
-conformance bar, and all three call `/chat/completions`. And at `donkey.openai_agents`, which is the Agents SDK
+four of the eight — which makes it the most load-bearing method in the module,
+not the least. LangGraph, the Agents SDK, ADK and Strands are the adapters held to the
+conformance bar, and all four call `/chat/completions`. And at `donkey.openai_agents`, which is the Agents SDK
 adapter; `donkey.openai()` is the raw client and got the good name. Then point
 at `connection_kwargs()` for the Agents SDK: one key, `openai_client`, a real
 `AsyncOpenAI`. Agent Framework's `chat_client()` builds an
