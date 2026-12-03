@@ -41,7 +41,7 @@ export function FeatureCatalog({
   return (
     <div className="pane left">
       <div className="pane-head">
-        <span className="eyebrow">Features · Phase 2.1 / SDK 0.2.1</span>
+        <span className="eyebrow">Features · Phase 2.1 / SDK 0.4.0</span>
         <span className="spacer" />
         <span className="hint">Pick a model, tool or agent story</span>
         <button
