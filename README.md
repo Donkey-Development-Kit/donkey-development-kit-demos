@@ -18,7 +18,7 @@ running model chat against `donkey mock` and protocol stories through scoped
 MCP/A2A simulation. Try the static replay on
 **[GitHub Pages](https://demos.donkey-kit.dev/)**,
 or run it live locally with `demos/showcase/run.sh`. The catalog covers SDK
-`0.3.0` (55 cards), grouped by Model, MCP, A2A, Identity & Approvals,
+`0.4.0` (55 cards), grouped by Model, MCP, A2A, Identity & Approvals,
 Observability and Developer tooling: live chat cards for typed refusals (including regex prompt
 guard, request rate limit, CIBA pending/denied, terminal kill handling and
 refusal reactions, all against the simulator) plus descriptive-only cards that
@@ -69,7 +69,7 @@ checks upgrades a surface to live-verified status.
 | 05 | [conformance suite](demos/claude-made/05_conformance/) | Naive vs corrected agent in both in-process and server modes, matching verdicts and exemption errors | nothing (`[llm,test,local]`) |
 | 06 | [telemetry](demos/claude-made/06_telemetry/) | Cross-hop correlation, isolated attribution, real loopback OTLP and DDK-owned vs host-owned flush | offline-only (`[llm,local,test,cli,otel]`) |
 | 07 | [model handles](demos/claude-made/07_model_handles/) | Honest gaps: no `/models` catalog; points at `donkey doctor` (demo 14) | nothing |
-| 08 | [framework objects](demos/claude-made/08_framework_objects/) | Two deep adapters, six at `connection_kwargs()` (Agents SDK: `{openai_client}`), an Agent Framework `Agent` whose `policy_middleware()` ends a simulated PII refusal as `PIIDetected` | nothing |
+| 08 | [framework objects](demos/claude-made/08_framework_objects/) | Four deep adapters, four at `connection_kwargs()` (Agents SDK: `{openai_client}`), an Agent Framework `Agent` whose `policy_middleware()` ends a simulated PII refusal as `PIIDetected` | nothing |
 | 09 | [LangGraph agent](demos/claude-made/09_langgraph_agent/) | A real tool-calling loop, governed end to end | **credentials** |
 | 10 | [last_call](demos/claude-made/10_last_call/) | Gateway identity, routing/usage on a 200 (model-based and semantic); `ModelSubstituted` when you opt in | nothing |
 | 11 | [donkey init](demos/claude-made/11_cli_init/) | Commented `.donkey-kit.toml`, every gap named at once, no secrets on disk | nothing (`[cli]`) |
@@ -287,7 +287,7 @@ source .venv/bin/activate      # once per terminal
 python -m pip install -e .
 
 # 2. The SDK. Either the release this branch tracks, from PyPI…
-python -m pip install -e ".[full]"      # donkey-kit 0.3.0 + langchain + mcp + langchain-mcp-adapters
+python -m pip install -e ".[full]"      # donkey-kit 0.4.0 + langchain + mcp + langchain-mcp-adapters
 
 #    …or your own checkout, on the matching SDK branch (main here)
 python -m pip install -e "../donkey-development-kit/python[llm,local,test,cli,otel,langgraph,openai-agents,mcp,a2a]" "langchain-mcp-adapters"
@@ -452,8 +452,8 @@ The demos say these boundaries out loud rather than gloss over:
   fail-closed 503 are VERIFIED (POLICY SOURCE), not live-captured. The 503 is `UpstreamModelError`,
   not a content verdict. Neither sibling contract is a simulator vendor selector.
 - **Only one framework adapter has reached live-verified status; the rest have not.** The
-  raw client and LangGraph are conformance-tested against the simulator; every
-  other adapter constructor, ADK's `model()` included, is signature-confirmed
+  raw client and the four deep adapters (LangGraph, the Agents SDK, ADK, Strands) are
+  conformance-tested against the simulator; every other adapter constructor is signature-confirmed
   offline by the SDK's `scripts/verify_frameworks.py`. New native approval and
   observation companions add local runner evidence, including Agents customer
   conformance, not live verification. ADK's `gemini()` is

@@ -34,7 +34,9 @@ The demo does not implement its own A2A protocol/task lifecycle.
 - Send success, refusal and another success through the **same** app/lifespan.
   Success returns a completed task with a text artifact.
 - Adopt two supplied correlation IDs and mint one when absent. Assert each
-  governed downstream request carries its inbound task's ID.
+  governed downstream request carries its inbound task's ID. SDK 0.4.0 adopts a
+  caller's ID only when the app is built with `trust_inbound_correlation=True`
+  (ADR 0037); this demo opts in because its only caller is the gateway.
 - A synthetic downstream 403 is classified as `PIIDetected`; the failed task
   carries type, refusal flag, correlation ID and call ID, without the internal
   error message or traceback. The server remains usable after this failure.

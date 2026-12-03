@@ -19,11 +19,11 @@
   "icon": "\ud83e\udded",
   "title": "OpenAI Agents SDK deep adapter",
   "badge": "shipped",
-  "blurb": "The second deep adapter, next to LangGraph: donkey.openai_agents.model() returns a native OpenAIChatCompletionsModel on a governed AsyncOpenAI. Both adapters run the full conformance suite in CI; the other six adapters are connection_kwargs()-only.",
+  "blurb": "The second deep adapter, next to LangGraph (Google ADK is the third): donkey.openai_agents.model() returns a native OpenAIChatCompletionsModel on a governed AsyncOpenAI. All three run the full conformance suite in CI; the other five adapters are connection_kwargs()-only.",
   "action": "info",
   "prompt": "",
   "model": "gpt-5.1",
-  "watch": "Not wired here: the showcase chat runs on LangGraph. The model round-trip is live-verified. Conformance, correlation into tools and needs_approval pauses are tested offline against the simulator. The model is Chat Completions only, so namespaced/deferred tools need a Responses model you build yourself. Shallow adapters keep native hooks too, e.g. ADK last_call_bridged(LiteLlm) carries donkey.last_call into a hand-built model's after_model_callback.",
+  "watch": "Not wired here: the showcase chat runs on LangGraph. The model round-trip is live-verified. Conformance, correlation into tools and needs_approval pauses are tested offline against the simulator. The model is Chat Completions only, so namespaced/deferred tools need a Responses model you build yourself. Other adapters keep native hooks too, e.g. ADK last_call_bridged(LiteLlm) carries donkey.last_call into a hand-built model's after_model_callback.",
   "without": "# Without DDK \u2014 you hand-wire the client, and the agent run is ungoverned.\nfrom agents import Agent, OpenAIChatCompletionsModel\nfrom openai import AsyncOpenAI\n\nclient = AsyncOpenAI(\n    base_url=os.environ[\"DONKEY_LLM_PROXY_URL\"],\n    api_key=os.environ[\"GATEWAY_TOKEN\"],\n)\nagent = Agent(name=\"triage\", model=OpenAIChatCompletionsModel(\"gpt-5.1\", openai_client=client))\n# Tool errors become strings; a refusal never reaches your code typed.",
   "with": "# SDK shipped; run separately with donkey-kit[openai-agents].\nfrom agents import Agent, Runner\nfrom donkey_kit import Donkey\n\ndonkey = Donkey.from_env(team=\"support\", project=\"triage\")\nagent = Agent(name=\"triage\", model=donkey.openai_agents.model(\"gpt-5.1\"))\n\nasync with donkey.run(id=ticket.id):\n    result = await Runner.run(agent, ticket.text)   # refusals raise typed\n\n$ pytest --donkey-conformance --donkey-agent=my_app:build"
  },
