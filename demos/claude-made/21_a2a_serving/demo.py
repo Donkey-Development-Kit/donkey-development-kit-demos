@@ -86,8 +86,10 @@ async def _main() -> None:
     say.code("""
         @donkey.agent(name="local-helper", skills=["governed-call"])
         async def helper(task: A2ATask) -> str: ...
-        app = build_app(helper, refusals=typed_refusals())
+        app = build_app(helper, refusals=typed_refusals(), trust_inbound_correlation=True)
         # Donkey.serve runs this app with uvicorn; here we exercise ASGI lifespan.
+        # SDK 0.4.0 mints its own ID unless the caller is trusted, so this local
+        # story opts in: the only caller is the gateway (ADR 0037).
     """)
     try:
         async with Donkey(cfg) as donkey:
@@ -107,7 +109,12 @@ async def _main() -> None:
 
             # Same official SDK app as Donkey.serve(), mounted in-process instead
             # of uvicorn. Pass the same typed-refusal bridge the serve facade uses.
-            app = build_app(helper, url="http://agent.local/", refusals=typed_refusals())
+            app = build_app(
+                helper,
+                url="http://agent.local/",
+                refusals=typed_refusals(),
+                trust_inbound_correlation=True,
+            )
             async with (
                 app.router.lifespan_context(app),
                 httpx.AsyncClient(

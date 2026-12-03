@@ -25,7 +25,9 @@ def main() -> None:
     from donkey_kit import A2AResult, A2ATask, Donkey, PIIDetected
     from donkey_kit.core.config import DonkeyConfig
 
-    donkey = Donkey(DonkeyConfig(telemetry=False))
+    # SDK 0.4.0 mints its own correlation ID unless the caller is trusted (ADR 0037).
+    # This loopback launcher's only caller is the verifier, so it opts in.
+    donkey = Donkey(DonkeyConfig(telemetry=False, trust_inbound_correlation=True))
 
     @donkey.agent(name="localhost-helper", skills=["local-result"])
     async def helper(task: A2ATask) -> A2AResult:
