@@ -53,8 +53,8 @@ check-sdk: ## Fail if [sdk]/[full] pin the wrong SDK for this branch
 check-showcase: ## Fail if the showcase catalog and its replay recordings drift
 	@$(PY) scripts/check_showcase_catalog.py
 
-lint: ## Ruff, if it is installed
-	@ruff check . || true
+lint: ## Ruff (the same check CI runs)
+	@ruff check .
 
 clean: ## Remove caches and any stray demo output
 	@rm -rf .ruff_cache .mypy_cache .pytest_cache out transcripts
