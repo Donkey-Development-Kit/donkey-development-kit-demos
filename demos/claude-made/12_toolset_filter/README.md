@@ -10,7 +10,7 @@ make demo N=12
 **Needs:** nothing at all. No gateway, no simulator, no MCP session — the
 handles are constructed in-process with obviously-fake endpoints.
 
-**Three acts.** `ToolSet.filter(allow=…)` / `deny=…` each return a new ToolSet;
+**Four acts.** `ToolSet.filter(allow=…)` / `deny=…` each return a new ToolSet;
 the parent `name_map` is unchanged, and colliding `get_employee` names are
 prefixed `hr__get_employee`. Then `await tools.langgraph()` raises
 `UngovernedMcpServer`: the hand-built handles carry no governance verdict, so
@@ -24,6 +24,13 @@ compares descriptor cost before and after filtering. The estimate is not billing
 `require_approval()` declares a gate that filters preserve and that the
 LangGraph, LlamaIndex and Anthropic bindings enforce per tool; filtering even
 every tool out does not remove a server governance check.
+
+The fourth act is the SDK 0.4.0 change to `deny=`: it ignores case, Unicode
+compatibility forms and invisible characters, and reads a cross-script lookalike
+as the letter it imitates. `deny=["delete_*"]` drops `Delete_report`, a
+`dеlete_cache` with a Cyrillic `е`, and a name with a zero-width space. A name
+with a private-use code point is dropped with a warning, because no pattern can
+be trusted to match it. `allow=` stays exact, and deny wins.
 
 **Point at:** this is not `@donkey.tool` (demo 01). That marker records a
 Python callable. This filters descriptors from MCP server handles.
@@ -52,6 +59,7 @@ python run.py 12                           # same thing without make
 
 1. `ToolSet.filter(allow=…)` and `deny=…` returning new sets; the parent `name_map` unchanged; `hr__get_employee` prefixing.
 2. `tools.langgraph()` raising `UngovernedMcpServer` (servers and reasons listed), before any connection.
+3. `deny=["delete_*"] keeps ["'get_user'"]`, a WARN line for the private-use name, `allow=["delete_user"] keeps ["'delete_user'"]` and `allow=["DELETE_USER"] ConfigError`.
 
 **4. If something goes wrong:**
 

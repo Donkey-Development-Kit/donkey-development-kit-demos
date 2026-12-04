@@ -99,6 +99,7 @@ def _detail(error: Exception) -> list[tuple[str, object]]:
         "entities",
         "categories",
         "retry_after",
+        "owasp",
         "code",
         "error_type",
         "param",
@@ -422,6 +423,59 @@ def act_5_when_the_gateway_is_gone() -> None:
         say.ok("not a PolicyViolation — nothing was refused, because nothing arrived")
 
 
+def act_6_owasp_category() -> None:
+    say.section("Each refusal names its OWASP LLM Top 10 category (SDK 0.4.0)")
+    say.code(
+        """
+        error = classify(response)
+        error.owasp        # "LLM01" ... or None when no category fits
+        # span attribute: donkey.policy.owasp (asserted in demo 26)
+        """
+    )
+    expected: tuple[tuple[str, str | None], ...] = (
+        ("injection-protection", "LLM01"),
+        ("regex-prompt-guard", "LLM01"),
+        ("pii-detected", "LLM02"),
+        ("content-safety", "LLM05"),
+        ("token-rate-limit", "LLM10"),
+        ("content-moderation", None),
+        ("client-id-missing", None),
+    )
+    for shape, category in expected:
+        error = classify(_rebuild(shape))
+        found = getattr(error, "owasp", None)
+        say.field(f"{shape} -> {type(error).__name__}", found, raw=True)
+        if found != category:
+            say.fail(f"expected {category!r}, got {found!r}")
+            return
+    say.ok("Five shapes map to four categories (LLM01, LLM02, LLM05, LLM10); the rest are None, not guessed")
+    print()
+    say.note(
+        "The gateway detects; DDK only types and labels. A category means the policy "
+        "behind the refusal is a control for that risk, not that the risk is covered. "
+        "Content safety is filed under LLM05 because it checks output; it does not "
+        "escape output for HTML, SQL or a shell. The auth failure is not a refusal, "
+        "so it has no category."
+    )
+
+    class UnlabelledBlock(PolicyViolation):
+        remediation = "Demo-only custom refusal with no category set."
+        policy = "demo_unlabelled"
+
+    class SalaryLeakBlocked(PolicyViolation):
+        remediation = "Demo-only custom refusal that sets its own category."
+        policy = "demo_salary_block"
+        owasp = "LLM02"
+
+    print()
+    say.field("custom, owasp unset", UnlabelledBlock.owasp, raw=True)
+    say.field('custom, owasp = "LLM02"', SalaryLeakBlocked.owasp, raw=True)
+    if UnlabelledBlock.owasp is None and SalaryLeakBlocked.owasp == "LLM02":
+        say.ok("A custom policy is None until you label it; DDK cannot know what it enforces")
+    else:
+        say.fail("custom policy category did not behave as documented")
+
+
 def main() -> None:
     act_1_the_taxonomy()
     say.pause()
@@ -431,6 +485,8 @@ def main() -> None:
     act_4_honesty()
     say.pause()
     act_5_when_the_gateway_is_gone()
+    say.pause()
+    act_6_owasp_category()
 
 
 if __name__ == "__main__":

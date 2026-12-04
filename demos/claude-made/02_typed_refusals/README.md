@@ -37,6 +37,16 @@ not a `PolicyViolation` — nothing was refused, because nothing arrived.
 (`DONKEY_LLM_PROXY_*`) versus `connected_app_remediation` for Anypoint
 control-plane token fetch. JWT classify types are not shipped — demo 13.
 
+**OWASP category (SDK 0.4.0).** Act 6 prints `.owasp` for each captured shape:
+`injection-protection` and `regex-prompt-guard` are `LLM01`, `pii-detected` is
+`LLM02`, `content-safety` is `LLM05` and `token-rate-limit` is `LLM10`. The
+unnamed `content-moderation` 4xx and the `AuthError` are `None`, not guessed. A
+custom `PolicyViolation` subclass is `None` until it sets its own
+`owasp = "LLM02"`. The gateway detects; DDK only types and labels, and a
+category means the policy is a control for that risk, not that the risk is
+covered. The span carries the same value as `donkey.policy.owasp`, which
+[demo 26](../26_otlp_log_records/) asserts.
+
 ## How to run
 
 **Offline.** No gateway, no simulator, no credentials. `--target` is ignored.
@@ -64,6 +74,7 @@ python run.py 02                           # same thing without make
 3. `What is typed from docs, and what is still unnamed` — header injection-protection and the unnamed `content-moderation` 4xx.
 4. `AuthError names two credential planes` — data-plane vs control-plane remediation.
 5. A governed client aimed at a closed port raising `GatewayUnavailable`, not `httpx.ConnectError`.
+6. `Each refusal names its OWASP LLM Top 10 category` — `.owasp` per shape, `None` where no category fits, and a custom policy that sets its own.
 
 **4. If something goes wrong:**
 

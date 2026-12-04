@@ -22,7 +22,7 @@ room must see it.
 
 ## Shipped
 
-### Claude-made (`01`-`25`)
+### Claude-made (`01`-`27`)
 
 Governed client (async and `sync=True`) and raw-vs-governed 403; typed refusals
 including live regex-prompt-guard, Azure content-safety and Bedrock Guardrails,
@@ -34,7 +34,7 @@ routing/usage attributes, and **zero-config OTLP**; model handles; framework
 objects including Agents SDK `connection_kwargs() → {openai_client}` and Agent
 Framework `policy_middleware()`; LangGraph live loop; `last_call` and opt-in
 `ModelSubstituted`; `@donkey.governed` / `@donkey.tool` (in 01 and 09);
-**`donkey init`**; **`donkey scaffold`** and its readiness report (25); **`ToolSet.filter`**; **JWT / model-wallet auth**
+**`donkey init`**; **`donkey scaffold`** and its readiness report (25); **OTLP log records** of DDK decisions (26); **audit join** run id → log → span → gateway header (27); **`ToolSet.filter`**; **JWT / model-wallet auth**
 (`llm_proxy_auth="jwt"`); **`donkey doctor` against the local simulator**;
 **provider passthrough** — per-provider `request_id`, Gemini's list error
 envelope, and the Anthropic/Gemini ingress Formats.
@@ -95,8 +95,9 @@ live refusals through a `create_agent` graph with `typed_refusals()`, run id
 inside a tool, OTel, streaming, dead origin, `start_gateway()` and native approval
 checkpoint resume/rejection in 10, `simulate_mcp()` typed MCP tool refusals in 11,
 and the `donkey.lock` / `ToolLockDrift` round-trip in 12.
-**`openai-agents/`** (`01`-`05`) adds serialized native `RunState` approval and
-customer conformance plus task-dependent `on_llm_end` observations.
+**`openai-agents/`** (`01`-`06`) adds serialized native `RunState` approval,
+customer conformance plus task-dependent `on_llm_end` observations, and the 0.4.0
+audit join (one run id in the log, the header and the span) in 06.
 **`strands/`** (`01`-`05`) adds native interrupt approval/rejection and propagation
 of a governed refusal after approval. **`adk/`** (`01`-`04`) adds native
 confirmation/replay protection and streamed factory/hand-built callback
@@ -188,6 +189,53 @@ verification status, not the demos'.
 | Native Anthropic/Gemini routes in `donkey mock` | offline | **Shipped**: `anthropic/01` and `gemini/01` documented against `donkey mock` |
 | Exchange `llm` asset + `llm-metadata`, `resolve_agent()` on `a2a_v1` | live (`a2a_v1` unit-tested) | **Shipped**: showcase card "Registry: A2A agents & LLM assets" |
 | MCP Tool Mapping / Progressive Disclosure / Payload Optimization | live, capture-only | **Shipped**: showcase card "Gateway-visible MCP catalogs" (descriptive; no local story) |
+
+
+### SDK 0.4.0 Coverage
+
+SDK `v0.4.0` (Phase 4, "Enterprise readiness", tagged 2026-12-03) is pinned by
+`main` (`==0.4.0`). `develop` tracks SDK `develop` (`@develop`). The status
+column gives the SDK docs' verification status, not the demos'. The 0.4.0
+rows below are the epic's coverage map (#136); rows marked *roadmap only* are
+descriptive and have no narrative demo.
+
+| SDK surface | SDK status | Demo coverage |
+|---|---|---|
+| OTLP log records of DDK decisions (`telemetry_logs`, `donkey.call` records) | offline-verified, opt-in | **26**: off by default, allowed INFO and refused WARN records join their span, no prompt text on the wire. Backend ingestion not verified. |
+| Refusal → OWASP LLM Top 10 category (`PolicyViolation.owasp`, `donkey.policy.owasp`) | offline-verified | **02** act 6: LLM01/02/05/10 mapping; `None` where no category fits; custom policies set their own |
+| Air-gapped operation, `donkey doctor --offline` | offline-verified | **14** act 4: `doctor --offline` lists every endpoint with its origin and makes no socket call (guarded); the claim is "no network in this process", not "air-gapped deployment" |
+| Audit evidence: run id → span → gateway record (`donkey.correlation_id`, `X-Correlation-Id`) | offline-verified | **27**: one run id in the log line, the spans (`donkey.correlation_id`, `donkey.cost.enduser.id`, OWASP) and the received `X-Correlation-Id`; the gateway's own storage of that header is not verified. Human-made `openai-agents/06` is the straight-line companion. The SDK supplies evidence, not compliance |
+| Served-agent hardening: `ListTasks` needs a verified caller (-32004); listener 400/403/415/413 | offline-verified | **21** step 2 (-32004, 415 through ASGI); `human-made/a2a/verify.py` over TCP (-32004, 400, 403, 415, 413) |
+| Locked `ToolSet` refuses whole-server bindings on adk, strands, openai_agents, agent_framework, crewai (`ConfigError`) | offline-verified | **23** act 4: each installed whole-server binding raises `ConfigError` at bind time; `human-made/langgraph/12` comment |
+| Approval resume bound to the requester (`AuthError`, ADR 0038) | offline-verified | **19** step 5 and `human-made/langgraph/10`: a resume under another user's token is `AuthError`, tool not run |
+| `deny` matching case, Unicode and lookalikes; `allow` exact | offline-verified | **12** act 4: `deny=["delete_*"]` drops case, Cyrillic and zero-width lookalikes; a private-use name is dropped with a warning; `allow` exact |
+| Residency assertion | UNSUPPORTED | *Roadmap only.* Descriptive showcase card; not demonstrated |
+| mTLS at ingress (#607) | UNVERIFIED | *Roadmap only.* Descriptive showcase card; not demonstrated |
+| `donkey status` removed (#1962), `run(id=)` pattern (#2005), header-origin gating (#2021), config and token limits (#2020), bounded MCP reads (#2011), latency budget (#1906), API stability tiers (#1905) | per SDK 0.4.0 notes | *Roadmap only.* Boundary rows, not narrative demos |
+| ADK and Strands conformance adapters | conformance-tested | `human-made/adk` 01-04, `human-made/strands` 01-05; demo 08 |
+
+### Release promotion (after each PyPI release)
+
+Branch rule: `main` pins the released `==X.Y.Z`; `develop` pins SDK `@develop`.
+`main` and `develop` of demos and acceptance track SDK `main` and `develop`
+respectively. The main-only repos (ai-config, provisioning, metrics) track SDK
+`develop`.
+
+1. Cut `release/<ver>` from `develop` in this repo, re-pin `[llm,...]==<ver>`
+   in `pyproject.toml`, and rerun `scripts/check_sdk_alignment.py --branch main`.
+2. Verify against the PyPI wheel in a separate Python 3.12 venv, not `.venv`
+   (Strands and ADK need 3.12): `make offline PY=<venv>/bin/python` and
+   `make coverage PY=<venv>/bin/python` with that venv's `bin` first on `PATH`
+   (the CLI demos need `donkey` on `PATH`). Add `langchain-mcp-adapters` to
+   that venv for `coverage`.
+3. Merge to `main`. Demos and acceptance get the same promotion, in that order.
+
+Verified for 0.4.0 on 2026-12-04 against PyPI `donkey-kit==0.4.0`: offline demos
+all complete; `coverage` passes. The `Deploy showcase` workflow runs on pushes to
+`develop` too, but the `github-pages` environment allows deployments from `main`
+only, so the `develop` deploy job is rejected before any step runs (runs
+47286147850 and 46923967609). `/next/` is therefore not refreshed from `develop`
+until that environment's branch policy also allows `develop`.
 
 ---
 

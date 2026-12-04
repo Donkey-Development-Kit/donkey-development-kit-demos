@@ -147,6 +147,66 @@ async def act_3_not_drift(donkey: Donkey, lock: Path) -> None:
     )
 
 
+# The five bindings that hand a whole server to the framework (#1981, ADR 0033).
+WHOLE_SERVER = ("adk", "strands", "openai_agents", "agent_framework", "crewai")
+
+
+async def act_4_whole_server_refused() -> None:
+    say.step(4, "A locked set refuses the bindings that would list the tools again")
+    say.code(
+        """
+        tools = await donkey.tools.discover(locked=True)
+        await tools.adk()        # SDK 0.4.0: ConfigError at bind time, nothing sent
+        await tools.langgraph()  # binds from the descriptors the lock checked
+        """
+    )
+    from donkey_kit.registry import AssetRef, GovernanceReport, McpServerHandle
+    from donkey_kit.tools import ToolSet
+    from donkey_kit.tools.auth import ClientIdAuth
+    from donkey_kit.tools.lockfile import build_lock
+
+    handle = McpServerHandle(
+        ref=AssetRef("acme", "inventory", "1.0.0"),
+        endpoint_url="https://demo-gateway.example.invalid/mcp/",
+        governance=GovernanceReport(governed=True, checks=[]),
+        tool_descriptors=(GET, RESERVE),
+    )
+    # The SDK's own conformance test builds a locked set this way. A set from
+    # discover(locked=True) under simulate_mcp also carries the offline replay
+    # transport, which these bindings check before the lock.
+    tools = ToolSet(
+        [handle],
+        _auth=ClientIdAuth("demo-id-not-real", "demo-secret-not-real"),
+        _lock=build_lock([handle]),
+    )
+    refused = 0
+    for binding in WHOLE_SERVER:
+        try:
+            if binding == "crewai":
+                async with tools.crewai():
+                    pass
+            else:
+                await getattr(tools, binding)()
+        except ImportError:
+            say.field(f"{binding}()", "framework not installed here, not run", raw=True)
+            continue
+        except ConfigError as exc:
+            assert "cannot bind a locked ToolSet" in str(exc), exc
+            refused += 1
+            say.field(f"{binding}()", "ConfigError: cannot bind a locked ToolSet", raw=True)
+            continue
+        raise AssertionError(f"{binding}() bound a locked set")
+    assert refused, "no whole-server framework installed: install openai-agents"
+    say.ok(f"{refused} installed whole-server binding(s) refused before building anything")
+    print()
+    say.note(
+        "ADK, Strands, OpenAI Agents, Agent Framework and CrewAI each take a server "
+        "as one object and list its tools again themselves, a listing donkey.lock "
+        "never sees. Bind a locked set with langgraph(), llamaindex() or "
+        "anthropic(), or discover without locked=True for these frameworks."
+    )
+
+
 async def story() -> None:
     lock = Path(tempfile.mkdtemp(prefix="ddk-demo-23-")) / "donkey.lock"
     async with Donkey(DEMO_CONFIG) as donkey:
@@ -155,12 +215,15 @@ async def story() -> None:
         await act_2_drift(donkey, lock)
         say.pause()
         await act_3_not_drift(donkey, lock)
+    say.pause()
+    await act_4_whole_server_refused()
 
     print()
     say.section("The point")
     say.note(
         "A catalog change at the gateway becomes a typed error before binding and "
-        "a diff in review. This run is offline against declared servers "
+        "a diff in review. A locked set binds only where the SDK builds the tools "
+        "from the checked descriptors. This run is offline against declared servers "
         "(simulate_mcp); the lock contract is offline-verified, not a live run."
     )
 
@@ -179,5 +242,5 @@ if __name__ == "__main__":
         title="Demo 23 — tool lockfile",
         subtitle="donkey.lock pins governed MCP tools; drift is a typed ToolLockDrift.",
         target="offline",
-        extras=("langchain_mcp_adapters", "mcp"),
+        extras=("langchain_mcp_adapters", "mcp", "agents"),
     )

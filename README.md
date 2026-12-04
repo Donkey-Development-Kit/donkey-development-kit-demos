@@ -8,17 +8,17 @@ are not interchangeable:
 | | [`demos/claude-made/`](demos/claude-made/) | [`demos/human-made/`](demos/human-made/) |
 |---|---|---|
 | **For** | A room, a recording, or CI that must stay offline | A terminal you type in, or paste from |
-| **Shape** | Numbered narrative demos (`01`-`25`), each with `demo.py` + README | Straight-line framework scripts, compact pytest conformance and a local A2A launcher/verifier |
+| **Shape** | Numbered narrative demos (`01`-`27`), each with `demo.py` + README | Straight-line framework scripts, compact pytest conformance and a local A2A launcher/verifier |
 | **Runner** | `make demo N=03`, `make offline`, `_harness` (redact, mock, pause) | `python "demos/human-made/<framework>/….py"`; new local checks via `make coverage` |
-| **Network** | Twenty-four of twenty-five need no credentials or external gateway. Demo 09 is live-only | Live scripts need proxy variables; new approval/observation examples use real framework runners with scripted local models or transports |
+| **Network** | Twenty-six of twenty-seven need no credentials or external gateway. Demo 09 is live-only | Live scripts need proxy variables; new approval/observation examples use real framework runners with scripted local models or transports |
 
 There is also a browser demo, the **[feature showcase](demos/showcase/)**: a
 LangGraph chat on one side and a clickable catalog of DDK features on the other,
 running model chat against `donkey mock` and protocol stories through scoped
 MCP/A2A simulation. Try the static replay on
 **[GitHub Pages](https://demos.donkey-kit.dev/)**,
-or run it live locally with `demos/showcase/run.sh`. The catalog covers SDK
-`develop` (55 cards), grouped by Model, MCP, A2A, Identity & Approvals,
+or run it live locally with `demos/showcase/run.sh`. The default site covers SDK
+`v0.4.0` (`main`); `/next/` covers SDK `develop`. The catalog has 55 cards, grouped by Model, MCP, A2A, Identity & Approvals,
 Observability and Developer tooling: live chat cards for typed refusals (including regex prompt
 guard, request rate limit, CIBA pending/denied, terminal kill handling and
 refusal reactions, all against the simulator) plus descriptive-only cards that
@@ -55,7 +55,7 @@ Each demo is a story with acts, a projector-safe narrator, and output masking.
 `run.py` discovers `**/demo.py` under `demos/`, so **only this suite** is listed
 by `make list` / `make offline`.
 
-**Twenty-four of twenty-five run without credentials or an external gateway.** Depending
+**Twenty-six of twenty-seven run without credentials or an external gateway.** Depending
 on the story, they use SDK fixture replay, synthetic MockTransport responses,
 real loopback HTTP, or local framework/protocol execution. None of those local
 checks upgrades a surface to live-verified status.
@@ -75,7 +75,7 @@ checks upgrades a surface to live-verified status.
 | 11 | [donkey init](demos/claude-made/11_cli_init/) | Commented `.donkey-kit.toml`, every gap named at once, no secrets on disk | nothing (`[cli]`) |
 | 12 | [ToolSet.filter](demos/claude-made/12_toolset_filter/) | Independent filtered views of MCP tools; binding refuses ungoverned servers before connecting | nothing |
 | 13 | [JWT / model-wallet](demos/claude-made/13_jwt_wallet/) | `llm_proxy_auth="jwt"`: `X-Client-Id` + rotating JWT, no `client_secret` | nothing (`[llm]`) |
-| 14 | [donkey doctor](demos/claude-made/14_cli_doctor/) | Wrong URL / wrong creds / model-not-allowed, against the local simulator | nothing (`[cli]` `[local]`) |
+| 14 | [donkey doctor](demos/claude-made/14_cli_doctor/) | Wrong URL / wrong creds / model-not-allowed, against the local simulator; `doctor --offline` lists endpoints and origins with no connect (socket guard) | nothing (`[cli]` `[local]`) |
 | 15 | [provider passthrough](demos/claude-made/15_provider_passthrough/) | Vendor guardrail fields/spans, Model Armor live capture vs CrowdStrike source-derived shape, outage vs content verdict | nothing (`[llm,otel]`) |
 | 16 | [publish from CI](demos/claude-made/16_publish_from_ci/) | Deterministic static scan/dry-run, digest semantics and invalid declarations; existing CI publication path is separate | nothing (`[cli]`) |
 | 17 | [refusal reactions](demos/claude-made/17_refusal_reactions/) | Bounded wait/resend/fallback, escalation and custom classification; no manufactured success | nothing (`[llm,local,test]`) |
@@ -87,6 +87,8 @@ checks upgrades a surface to live-verified status.
 | 23 | [tool lockfile](demos/claude-made/23_tool_lockfile/) | `donkey.tools.lock()` + `discover(locked=True)`: changed/removed/missing → `ToolLockDrift`; unpinned tools dropped | nothing (`[langgraph,mcp]` + `langchain-mcp-adapters`) |
 | 24 | [outbound A2A](demos/claude-made/24_a2a_outbound/) | `donkey.a2a` send/stream under `simulate_a2a()`: `ContentSafetyBlocked`, `TokenBudgetExceeded`, PII generic and not echoed; SDK-tracing gate; `donkey.a2a.call` spans | nothing (`[a2a,otel]`) |
 | 25 | [donkey scaffold](demos/claude-made/25_cli_scaffold/) | `donkey scan` names the gaps, `scaffold --dry-run` previews the tables and readiness, `--set` fills values and refuses secrets and credential URLs, a set-but-rejected value is `invalid`, not `undeclared` | nothing (`[cli]`) |
+| 26 | [OTLP log records](demos/claude-made/26_otlp_log_records/) | `telemetry_logs` off by default; allowed call INFO and refused call WARN (403, `pii_detected`) under the run id; each record joins its `donkey.llm.chat` span by trace and span id; no prompt or email text on the wire even with content capture on | nothing (`[llm,local,otel]`, loopback OTLP receiver) |
+| 27 | [audit join](demos/claude-made/27_audit_join/) | One run id in the log line, `donkey.llm.chat` span and the `X-Correlation-Id` the gateway receives; prompt text absent from both; the real gateway's own retention is not shown | nothing (`[llm,local,otel]`, loopback stub) |
 
 Harness-backed gateway stories can select `--target mock` (default) or
 `--target live`; local-only stories do not become live tests with that flag.
@@ -99,7 +101,7 @@ OpenAI-format proxy serves.
 ```bash
 make list                   # claude-made table, from the filesystem
 make demo N=03              # one narrative demo
-make offline                # all twenty-four credential-free narratives
+make offline                # all twenty-six credential-free narratives
 make doctor                 # what is installed, what will therefore run
 make mock                   # simulator in the foreground, for a second pane
 
@@ -224,6 +226,7 @@ refusals typed. It is offline replay, not live delegation.
 | 03 | [start-gateway](demos/human-made/openai-agents/03%20-%20start-gateway.py) | Agent against `start_gateway()`, every 2nd call PII | nothing (`[local]`) |
 | 04 | [approvals](demos/human-made/openai-agents/04%20-%20approvals.py) | Real Runner pause, serialized `RunState`, approve/reject/resume with scripted model | nothing (`[openai-agents]`) |
 | 05 | [governed-observations](demos/human-made/openai-agents/05%20-%20governed-observations.py) | Customer conformance and `on_llm_end` observation; post-run visibility depends on path | nothing (`[llm,openai-agents,test]`) |
+| 06 | [audit-join](demos/human-made/openai-agents/06%20-%20audit-join.py) | One run id in your log, the `X-Correlation-Id` header and the span (SDK 0.4.0 audit) | nothing (`[llm,openai-agents,otel]`) |
 
 ### `agent-framework/`
 

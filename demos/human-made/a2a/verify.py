@@ -144,6 +144,67 @@ def main() -> None:
                 "PASS: incoming ID adopted; absent ID minted; refusal message/traceback not returned"
             )
 
+            # Served-agent hardening (SDK 0.4.0): one probe per refusal, each over loopback.
+            list_tasks = client.post(
+                "/",
+                headers={"A2A-Version": "1.0"},
+                json={"jsonrpc": "2.0", "id": 9, "method": "ListTasks", "params": {}},
+            )
+            assert list_tasks.status_code == 200, list_tasks.status_code
+            assert list_tasks.json()["error"]["code"] == -32004, list_tasks.json()
+            assert "result" not in list_tasks.json()
+            print(
+                "PASS: ListTasks refused (-32004) with no verified caller; no task list returned"
+            )
+
+            rebind = client.get(
+                "/.well-known/agent-card.json", headers={"Host": "rebind.example.invalid"}
+            )
+            assert rebind.status_code == 400, rebind.status_code
+            print("PASS: bad Host on loopback -> 400 (DNS rebinding)")
+
+            cross_origin = client.post(
+                "/",
+                headers={"A2A-Version": "1.0", "Origin": "https://evil.example.invalid"},
+                json={"jsonrpc": "2.0", "id": 10, "method": "ListTasks", "params": {}},
+            )
+            assert cross_origin.status_code == 403, cross_origin.status_code
+            print("PASS: POST with a non-loopback Origin -> 403 (cross-origin)")
+
+            not_json = client.post(
+                "/",
+                headers={"A2A-Version": "1.0", "Content-Type": "text/plain"},
+                content=b"not json",
+            )
+            assert not_json.status_code == 415, not_json.status_code
+            print("PASS: non-JSON POST -> 415")
+
+            # Raw socket: the server answers 413 and closes while the 4 MiB body is still
+            # arriving, so a client that keeps writing can see a reset. Read the status anyway.
+            body = b'{"pad":"' + b"a" * (4 * 1024 * 1024) + b'"}'
+            head = (
+                f"POST / HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nA2A-Version: 1.0\r\n"
+                f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n\r\n"
+            ).encode()
+            with socket.create_connection(("127.0.0.1", port), timeout=5) as raw:
+                raw.sendall(head)
+                try:
+                    raw.sendall(body)
+                except OSError:
+                    pass
+                reply = b""
+                try:
+                    while b"\r\n\r\n" not in reply:
+                        chunk = raw.recv(4096)
+                        if not chunk:
+                            break
+                        reply += chunk
+                except OSError:
+                    pass
+            status_line = reply.split(b"\r\n", 1)[0].decode("latin-1")
+            assert status_line.startswith("HTTP/1.1 413"), status_line
+            print("PASS: body over 4 MiB -> 413 before the SDK reads it")
+
         process.send_signal(signal.SIGINT)
         output, _ = process.communicate(timeout=5)
         assert process.returncode == 0, f"launcher shutdown exit={process.returncode}"

@@ -92,6 +92,22 @@ one-turn caller stays unobserved; the later non-streamed tool-loop answer reache
 the caller. No live model, provider trace export or credential reads. Observation
 hooks are not the typed-refusal boundary; `donkey.run()` is.
 
+### 06 - audit-join
+
+```bash
+python -m pip install -e "../donkey-development-kit/python[llm,openai-agents,otel]"
+python "demos/human-made/openai-agents/06 - audit-join.py"
+```
+
+The SDK 0.4.0 audit join in one Runner turn: `donkey.run(id=..., enduser_id=...)`
+puts the same run id in your own log (`current_correlation_id()`), in the
+`X-Correlation-Id` header the gateway receives, and on the `donkey.llm.chat`
+span (`donkey.correlation_id`, with `donkey.cost.enduser.id`). The gateway is an
+httpx MockTransport; whether the real gateway stores that header is not verified.
+**You should see:** four lines with the same id (the last one the end user), then
+`JOINED`. [Narrative 27](../../claude-made/27_audit_join/) adds a refused call and
+its OWASP category. DDK supplies evidence; it does not make anyone compliant.
+
 ## If something goes wrong
 
 - `ModuleNotFoundError: agents` — install the `[openai-agents]` extra.

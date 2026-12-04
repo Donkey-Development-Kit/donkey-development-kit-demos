@@ -11,6 +11,7 @@ from donkey_kit import (
     ApprovalRejected,
     ApprovalRequired,
     ApprovalTimedOut,
+    AuthError,
     Donkey,
     DonkeyConfig,
     PIIDetected,
@@ -48,6 +49,7 @@ async def story(exporter: InMemorySpanExporter) -> None:
     )
     effects: list[tuple[str, str | None]] = []
     decisions: list[tuple[str, str, str]] = []
+    refused_resumes: list[str] = []
     async with Donkey(config) as donkey:
 
         @donkey.tool(approval="required", risk="financial")
@@ -162,7 +164,45 @@ async def story(exporter: InMemorySpanExporter) -> None:
         )
         say.ok("Native rejection raised ApprovalRejected; no additional side effect")
 
-        say.step(5, "Approval never lifts a downstream gateway refusal")
+        say.step(5, "Only the requester's context can resume its pause (SDK 0.4.0)")
+        say.code("""
+            async with donkey.as_user(token=alice):  graph.invoke(...)   # pauses
+            async with donkey.as_user(token=bob):    graph.invoke(Command(resume=...))
+            # -> AuthError: requested with another user's token; the tool did not run
+        """)
+        requester_thread = {"configurable": {"thread_id": "demo-requester-thread"}}
+        with donkey.run(id="approval-requester"):
+            async with donkey.as_user(token="alice-token-not-a-real-credential"):
+                paused = graph.invoke(
+                    {"ticket": "PRIVATE-REQUESTER-TICKET"}, requester_thread
+                )
+            approval_id = paused["__interrupt__"][0].value["approval_id"]
+            try:
+                async with donkey.as_user(token="bob-token-not-a-real-credential"):
+                    graph.invoke(
+                        Command(resume={"approved": True, "by": "other.reviewer"}),
+                        requester_thread,
+                    )
+            except AuthError as exc:
+                assert approval_id in str(exc)
+                say.field("resume under another token", type(exc).__name__, raw=True)
+            else:
+                raise AssertionError("a resume under another user's token must be refused")
+        assert len(effects) == 2
+        refused_resumes.append(approval_id)
+        say.ok("AuthError; the tool did not run and a resume_refused event was recorded")
+        say.warn(
+            "The audit shows this attempt as donkey.approval.approved followed by "
+            "donkey.approval.resume_refused: read both before counting an approval."
+        )
+        say.note(
+            "A resume outside any as_user() block runs the call as its requester, with "
+            "the requester's token. A pause recorded before a restart, or before 0.4.0, "
+            "has no recorded requester and is refused with AuthError too. The LangGraph "
+            "approval id now includes the checkpoint namespace."
+        )
+
+        say.step(6, "Approval never lifts a downstream gateway refusal")
 
         @donkey.tool(approval="required", risk="pii")
         def summarise(ticket: str) -> str:
@@ -204,8 +244,8 @@ async def story(exporter: InMemorySpanExporter) -> None:
         )
         say.ok("Reviewer approved, gateway refused, and the post-request effect never ran")
 
-    say.step(6, "Audit identity and correlation, never tool arguments")
-    # 0.3.0 also exports a `donkey.run` span per run; these are the approval spans only.
+    say.step(7, "Audit identity and correlation, never tool arguments")
+    # Since 0.3.0 the SDK also exports a `donkey.run` span per run; these are the approval spans only.
     spans = [s for s in exporter.get_finished_spans() if s.name != "donkey.run"]
     events = [
         (event.name, dict(event.attributes or {}))
@@ -235,10 +275,19 @@ async def story(exporter: InMemorySpanExporter) -> None:
             assert decided[0][f"donkey.approval.{verdict}_by"] == "demo.reviewer"
         if correlation.startswith("approval-graph") or correlation == "approval-downstream":
             assert "donkey.approval.expires_at" not in pending[0]
+    for approval_id in refused_resumes:
+        names = sorted(
+            name for name, attrs in events if attrs["donkey.approval.id"] == approval_id
+        )
+        assert names == [
+            "donkey.approval.approved",
+            "donkey.approval.pending",
+            "donkey.approval.resume_refused",
+        ], names
     serialized = " ".join(span.to_json() for span in spans)
     assert "PRIVATE-" not in serialized
     assert "arguments" not in serialized
-    assert len(spans) == 2 * len(decisions)
+    assert len(spans) == 2 * len(decisions) + 3 * len(refused_resumes)
     say.ok(
         f"{len(spans)} in-memory approval spans: IDs, reviewer, correlation; no arguments"
     )

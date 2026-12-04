@@ -40,8 +40,16 @@ was installed; it never silently exports approval audit to a host exporter.
   interrupts. Recompile with the same `MemorySaver`, then use
   `Command(resume={"approved": True, "by": ...})` to execute once.
   A separate rejected thread raises native `ApprovalRejected` without effects.
-- Twelve actual in-memory `donkey.tool.approval` spans join six pending/decision
-  pairs by approval ID and correlation. Assertions check the reviewer identity
+- SDK 0.4.0 (#2055, ADR 0038): a graph paused inside `donkey.as_user(alice)`
+  and resumed inside `donkey.as_user(bob)` raises `AuthError` naming the approval
+  id; the tool does not run. The audit records `donkey.approval.approved`, then
+  `donkey.approval.resume_refused`, so a consumer must read both. A resume
+  outside any `as_user()` block runs as the requester. A pause from another
+  process, a restart or a pre-0.4.0 checkpoint has no recorded requester and is
+  refused with `AuthError` too. The demo does not resume the refused thread again.
+- Fifteen actual in-memory `donkey.tool.approval` spans: six pending/decision
+  pairs joined by approval ID and correlation, plus the three of the refused
+  resume (pending, approved, resume_refused). Assertions check the reviewer identity
   on approved/rejected events and that serialized spans contain neither the
   private argument sentinel nor an arguments attribute. Only counts are printed.
 - A separately checkpointed summary tool is approved, then its governed model
