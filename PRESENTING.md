@@ -317,7 +317,10 @@ Good filler if you are running ahead. Pair with 07 if the room is ops-heavy.
 **Say:** "Filter is pure; bind is governed." Show two views of the same servers
 (`allow=` / `deny=`), the parent unchanged, colliding `get_employee` names
 prefixed. Then `await tools.langgraph()` refusing the ungoverned servers
-(`UngovernedMcpServer`, no credentials sent).
+(`UngovernedMcpServer`, no credentials sent). Act 4 (SDK 0.4.0): "A deny list
+can't be dodged with a lookalike." `deny=["delete_*"]` also drops `Delete_report`,
+a Cyrillic `dеlete_cache` and a zero-width-space name; `allow=` stays exact. Say
+that this is a breaking change: an upgrade can drop tools a deny list used to keep.
 
 Do not let this become a discovery demo: it is offline. Discovery and governed
 binding run against the live gateway (`donkey.tools.discover()`), not here. `@donkey.tool` (demo 01) is a different marker.
@@ -336,7 +339,7 @@ generic `PolicyViolation`. Do not run this against a live wallet in a room.
 
 Short. **Say:** "Wrong URL, wrong credentials, and model-not-allowed look the
 same from the outside." Incomplete config, then the simulator `[ok]`, then a
-dead port as `GatewayUnavailable`.
+dead port as `GatewayUnavailable`, then `doctor --offline` lists each endpoint and its origin and sends nothing.
 
 **Point at:** this is not `make doctor` in this repo. Pair with 07 and 11 if
 the room is ops-heavy.
@@ -407,7 +410,8 @@ python "demos/human-made/langgraph/10 - tool-approvals.py"
 ```
 
 **Story:** no side effect before approval; base resolve/reject/expiry and native
-LangGraph checkpoint resume; approved downstream work can still be refused.
+LangGraph checkpoint resume; a resume under another user's token is an
+`AuthError` (SDK 0.4.0, step 5); approved downstream work can still be refused.
 Approval spans omit arguments, but approval/checkpoint payloads contain them.
 **Talking point:** advisory local approval is not gateway authorization.
 The base registry is process-global memory; native pauses use framework storage
@@ -478,7 +482,10 @@ DEMO_PAUSE=1 make demo N=23
 **Story:** `await donkey.tools.lock()` writes a deterministic `donkey.lock`. Then
 the "gateway" changes: a reworded description, a removed tool, a missing server.
 Each is a `ToolLockDrift` before binding. A new tool is dropped as `unpinned`, and
-a new server version is not drift.
+a new server version is not drift. Act 4 (SDK 0.4.0): a locked set refuses the
+whole-server bindings (`adk()`, `strands()`, `openai_agents()`,
+`agent_framework()`, `crewai()`) with a `ConfigError` at bind time, because those
+frameworks list the tools again where the lock cannot check them.
 **Talking point:** the lock detects drift, it does not control access; the
 gateway's policies still decide. Provisional in 0.2.1. Offline via
 `simulate_mcp()`, not a live listing.
@@ -506,6 +513,24 @@ DEMO_PAUSE=1 make demo N=25
 
 **Story:** the first publish usually fails one missing key at a time. `donkey scan` names the table and key the code cannot say, `scaffold --dry-run` previews the tables and what each workflow still needs without writing a file, and `--set` fills the values you know while refusing secrets and credential URLs. A rerun adds nothing. A value that is set but wrong is `invalid`, not `undeclared`, and is never echoed.
 **Talking point:** readiness reads the committed file only. Do not say "verified": `donkey doctor`, `preflight` and `expose --dry-run` check the live side, and this demo runs none of them. Pairs with 11 (init) and 16 (publish from CI).
+
+### 26 - OTLP log records of DDK decisions
+
+```bash
+DEMO_PAUSE=1 make demo N=26
+```
+
+**Story:** spans say what a call did. If your pipeline is built on logs, 0.4.0 can also send what DDK decided as OTLP log records. The switch is off by default. With it on, an allowed call is one INFO record and a refused call is one WARN record with its 403 and `pii_detected`, both under the run id. Turn on content capture for spans and the prompt text still never reaches the log payload.
+**Talking point:** the receiver is a loopback port this script runs, and the model is mocked. Do not say a backend ingests OTLP log records; DDK does not check that, and that includes Anypoint Monitoring. Each record carries the trace and span id of its own call, so a backend that links the two can join them. Pairs with 06 (telemetry) and 02 (typed refusals, act 6).
+
+### 27 - Audit join
+
+```bash
+DEMO_PAUSE=1 make demo N=27
+```
+
+**Story:** an auditor asks about one answer. The run id ties the log line to the span and to the header the gateway receives. The span names the refused call's policy and its OWASP category, and the prompt text is in neither record.
+**Talking point:** the gateway here is a stub this script runs. Whether the real gateway keeps the run id in its own logs, and where to search, is not shown; ask the gateway owner. DDK supplies evidence, not compliance. Pairs with 02 (act 6, OWASP) and 26 (log records).
 
 ## Screen-recording safety
 

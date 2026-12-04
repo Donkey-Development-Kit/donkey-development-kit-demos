@@ -8,7 +8,7 @@ paste them into your own project.
 |---|---|---|---|
 | [`openai/`](openai/) | stock `openai` via `donkey.openai()` | 01-18 | `17 - refusal-handlers.py` (offline) |
 | [`langgraph/`](langgraph/) | LangChain + native LangGraph checkpoints | 01-10 | `10 - tool-approvals.py` (offline) |
-| [`openai-agents/`](openai-agents/) | OpenAI Agents SDK | 01-05 | `04 - approvals.py` (offline scripted model) |
+| [`openai-agents/`](openai-agents/) | OpenAI Agents SDK | 01-06 | `04 - approvals.py` (offline scripted model) |
 | [`agent-framework/`](agent-framework/) | Microsoft Agent Framework | 01–03 | `03 - start-gateway.py` (no gateway) |
 | [`strands/`](strands/) | Strands Agents | 01-05 | `05 - approvals.py` (offline, Python 3.12) |
 | [`crewai/`](crewai/) | CrewAI | 01–02 | `01 - basic-gw.py` |
@@ -74,6 +74,7 @@ python "demos/human-made/openai/18 - dynamic-provider-key.py"
 python "demos/human-made/langgraph/10 - tool-approvals.py"
 python "demos/human-made/openai-agents/04 - approvals.py"
 python "demos/human-made/openai-agents/05 - governed-observations.py"
+python "demos/human-made/openai-agents/06 - audit-join.py"           # needs [openai-agents,otel]
 python demos/human-made/conformance/verify.py
 python demos/human-made/a2a/verify.py                           # needs [a2a]
 ```

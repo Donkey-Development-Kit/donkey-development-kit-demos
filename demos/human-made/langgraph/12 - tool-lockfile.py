@@ -35,6 +35,10 @@ async def main():
         with donkey.simulate_mcp("pii-request", servers=today):
             print("locked:", await donkey.tools.lock(path=lock))
             tools = await donkey.tools.discover(locked=True, lock_path=lock)
+            # langgraph() (or llamaindex(), anthropic()) builds the tools from the
+            # descriptors the lock checked. Since SDK 0.4.0 a locked set refuses
+            # adk(), strands(), openai_agents(), agent_framework() and crewai()
+            # with a ConfigError: they would list the tools again unchecked (demo 23).
             print("binds:", [t.name for t in await tools.langgraph()])
 
         with donkey.simulate_mcp("pii-request", servers=next_week):

@@ -149,6 +149,9 @@ A deterministic real `StateGraph` reaches the SDK hook for
 checkpointed before the in-memory refund effect; the base registry stays empty.
 Recompile against the same `MemorySaver`, then `Command(resume=...)`: approval
 executes once, rejection raises `ApprovalRejected` without another effect.
+Since SDK 0.4.0, a graph paused inside `donkey.as_user(alice)` and resumed
+inside `donkey.as_user(bob)` raises `AuthError` and runs nothing. **You should
+see:** `PENDING`, `APPROVED`, `REJECTED` and `REFUSED` lines.
 
 Approval is advisory, not gateway authorization. Native pauses have no DDK
 expiry even with `approval_timeout`. `MemorySaver` is not restart-durable; use a

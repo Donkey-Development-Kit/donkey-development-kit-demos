@@ -136,7 +136,38 @@ async def _main() -> None:
                 say.ok("Generated card matches the decorator, including its description")
                 say.pause()
                 say.step(
-                    2, "Success, a structured refusal, then success on the same server"
+                    2, "Served agents refuse unauthenticated listing and hostile requests"
+                )
+                listed = await caller.post(
+                    "/",
+                    headers={"A2A-Version": "1.0"},
+                    json={"jsonrpc": "2.0", "id": 9, "method": "ListTasks", "params": {}},
+                )
+                assert listed.json()["error"]["code"] == -32004, listed.json()
+                assert "result" not in listed.json()
+                plain = await caller.post(
+                    "/",
+                    headers={"A2A-Version": "1.0", "Content-Type": "text/plain"},
+                    content=b"not json",
+                )
+                assert plain.status_code == 415, plain.status_code
+                say.field(
+                    "ListTasks, no verified caller",
+                    listed.json()["error"]["code"],
+                    raw=True,
+                )
+                say.field("non-JSON POST", plain.status_code, raw=True)
+                say.ok(
+                    "ListTasks and the non-JSON POST get typed refusals; no task list is returned"
+                )
+                say.note(
+                    "ASGI transport has no loopback socket, so the Host (400) and Origin (403) "
+                    "checks and the 413 body cap are verified over TCP by "
+                    "demos/human-made/a2a/verify.py, not here."
+                )
+                say.pause()
+                say.step(
+                    3, "Success, a structured refusal, then success on the same server"
                 )
                 say.code("""
                     # A2A 1.0: A2A-Version: 1.0, JSON-RPC method SendMessage
@@ -204,7 +235,7 @@ async def _main() -> None:
                     "A failed task carries type and correlation/call IDs, not the internal exception message or traceback. One refused task does not terminate the server."
                 )
                 say.pause()
-                say.step(3, "Each inbound task parents its governed downstream span")
+                say.step(4, "Each inbound task parents its governed downstream span")
 
             # Lifespan exit calls the official request handler's aclose(), draining
             # its worker tasks. Check before asyncio.run can hide leaks by cancelling.
@@ -248,7 +279,7 @@ async def _main() -> None:
             say.ok("Three SERVER task spans parent three model spans in matching traces")
             say.ok("Refusal ERROR; no message, prompt or completion leak")
             say.pause()
-            say.step(4, "Shutdown drains workers before the event loop can hide a leak")
+            say.step(5, "Shutdown drains workers before the event loop can hide a leak")
             say.ok("ASGI lifespan shutdown drained all A2A workers")
         assert donkey.http_client().is_closed
         say.ok("Donkey transport closed")

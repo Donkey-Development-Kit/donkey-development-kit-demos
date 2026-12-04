@@ -1,6 +1,6 @@
 """Offline native LangGraph approval: no LLM, no credentials, no SDK private APIs."""
 
-from donkey_kit import ApprovalRejected, Donkey, DonkeyConfig
+from donkey_kit import ApprovalRejected, AuthError, Donkey, DonkeyConfig
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command
@@ -52,6 +52,20 @@ def main() -> None:
             raise AssertionError("a rejected resume must not run the tool")
         assert effects == ["synthetic-ticket"]
         print("REJECTED: ApprovalRejected, with no additional effects")
+
+        # SDK 0.4.0: only the requester's context may resume its pause.
+        thread = {"configurable": {"thread_id": "refund-other-user"}}
+        with donkey.as_user(token="alice-token-not-real"):
+            graph.invoke({"ticket": "alice-ticket"}, thread)
+        try:
+            with donkey.as_user(token="bob-token-not-real"):
+                graph.invoke(Command(resume={"approved": True, "by": "bob"}), thread)
+        except AuthError:
+            pass
+        else:
+            raise AssertionError("a resume under another user's token must be refused")
+        assert effects == ["synthetic-ticket"]
+        print("REFUSED: AuthError, a resume under another user's token runs nothing")
         print(
             "MemorySaver is not durable; use a durable checkpointer for process restarts."
         )
