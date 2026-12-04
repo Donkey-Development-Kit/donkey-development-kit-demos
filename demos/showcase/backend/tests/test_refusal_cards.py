@@ -19,6 +19,10 @@ for _var in ("DONKEY_LLM_PROXY_URL", "DONKEY_LLM_PROXY_CLIENT_ID", "DONKEY_LLM_P
     os.environ.pop(_var, None)
 os.environ.setdefault("DDK_SIM_PORT", "18766")
 
+from app.features import FEATURES  # noqa: E402
+from app.governed import Reaction, disposition  # noqa: E402
+from app.main import app  # noqa: E402
+from app.routes.chat import governance_payload  # noqa: E402
 from donkey_kit import (  # noqa: E402
     AgentKilled,
     GatewayApprovalPending,
@@ -26,11 +30,6 @@ from donkey_kit import (  # noqa: E402
     UpstreamModelError,
 )
 from starlette.testclient import TestClient  # noqa: E402
-
-from app.features import FEATURES  # noqa: E402
-from app.governed import Reaction, disposition  # noqa: E402
-from app.main import app  # noqa: E402
-from app.routes.chat import governance_payload  # noqa: E402
 
 CARDS = {f["id"]: f for f in FEATURES}
 WIRED = (
