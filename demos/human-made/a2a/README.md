@@ -29,7 +29,9 @@ from environment or disk.
   Assert generated name, version, skill, advertised loopback URL and A2A 1.0.
 - Send documented A2A 1.0 JSON-RPC `SendMessage` requests over TCP: completed
   task, failed `PIIDetected` task, and completed recovery task on the same server.
-- Assert adopted/minted correlation IDs and no internal refusal message or
+- Assert adopted/minted correlation IDs (the launcher opts in with
+  `trust_inbound_correlation=True`, as SDK 0.4.0 otherwise mints its own) and no
+  internal refusal message or
   traceback in the caller's task. The refusal is **directly synthetic in the
   handler**, not a claim of downstream gateway enforcement. The deterministic
   success path makes no model call.

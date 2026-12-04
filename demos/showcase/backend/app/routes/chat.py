@@ -24,8 +24,8 @@ from typing import Any
 from donkey_kit import (
     AuthError,
     BudgetReserveReached,
-    Donkey,
     ContentSafetyBlocked,
+    Donkey,
     DonkeyError,
     GatewayApprovalPending,
     GatewayUnavailable,
