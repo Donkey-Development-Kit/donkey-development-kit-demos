@@ -16,6 +16,7 @@ real against the live gateway, which this offline demo does not contact.
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from donkey_kit import ConfigError
 from donkey_kit.registry import AssetRef, GovernanceReport, McpServerHandle
@@ -147,19 +148,87 @@ def act_3_binding_refuses_ungoverned(tools: ToolSet) -> None:
     )
 
 
+class _Captured(logging.Handler):
+    def __init__(self) -> None:
+        super().__init__(logging.WARNING)
+        self.messages: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.messages.append(record.getMessage())
+
+
+def act_4_deny_catches_lookalikes() -> None:
+    say.step(4, "deny= also drops the lookalikes of a name; allow= stays exact")
+    say.code(
+        """
+        admin.filter(deny=["delete_*"])     # SDK 0.4.0: ignores case, Unicode
+                                            # compatibility forms and invisible
+                                            # characters; maps cross-script lookalikes
+        admin.filter(allow=["delete_user"]) # exact: matches delete_user only
+        """
+    )
+    names = (
+        "get_user",
+        "delete_user",
+        "Delete_report",  # different case
+        "d\u0435lete_cache",  # Cyrillic \u0435 in place of the Latin e
+        "del\u200bete_audit",  # a zero-width space inside the name
+        "export\ue000",  # a private-use code point no pattern can be trusted to read
+    )
+    admin = ToolSet([_server("admin", names)])
+    for name in names:
+        say.field("exposed", ascii(name), raw=True)
+
+    captured = _Captured()
+    log = logging.getLogger("donkey_kit.tools.session")
+    log.addHandler(captured)
+    propagate, log.propagate = log.propagate, False
+    try:
+        kept = admin.filter(deny=["delete_*"])
+    finally:
+        log.removeHandler(captured)
+        log.propagate = propagate
+    print()
+    say.field('deny=["delete_*"] keeps', [ascii(n) for n in kept.name_map], raw=True)
+    assert list(kept.name_map) == ["get_user"], list(kept.name_map)
+    assert len(captured.messages) == 1 and "export" in captured.messages[0]
+    say.ok("Case, the Cyrillic lookalike and the zero-width space all match delete_*")
+    say.warn(
+        "The private-use name was dropped with a warning: no deny pattern can be "
+        "trusted to match it. Keep it with allow= or predicate= after checking it."
+    )
+
+    exact = admin.filter(allow=["delete_user"])
+    say.field('allow=["delete_user"] keeps', [ascii(n) for n in exact.name_map], raw=True)
+    assert list(exact.name_map) == ["delete_user"]
+    try:
+        admin.filter(allow=["DELETE_USER"])
+        raise AssertionError("expected ConfigError")
+    except ConfigError as exc:
+        say.field('allow=["DELETE_USER"]', type(exc).__name__, raw=True)
+    say.ok("allow= matches the exact name only, so a lookalike cannot slip into a view")
+    print()
+    say.note(
+        "Deny wins over allow. Before 0.4.0, Delete_report and the Cyrillic name "
+        "stayed in the set, so an upgrade can drop tools a deny list used to keep."
+    )
+
+
 def main() -> None:
     tools = act_1_independent_views()
     say.pause()
     act_2_narrowing_and_cost(tools)
     say.pause()
     act_3_binding_refuses_ungoverned(tools)
+    say.pause()
+    act_4_deny_catches_lookalikes()
 
     print()
     say.section("The point")
     say.note(
-        "Two filtered views of the same servers, neither mutating the parent, and "
-        "a binder that refuses any server the gateway does not govern before it "
-        "opens a connection."
+        "Two filtered views of the same servers, neither mutating the parent, a "
+        "deny list a lookalike name cannot dodge, and a binder that refuses any "
+        "server the gateway does not govern before it opens a connection."
     )
 
 

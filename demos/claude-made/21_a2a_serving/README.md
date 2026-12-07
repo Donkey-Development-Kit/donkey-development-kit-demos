@@ -14,14 +14,15 @@ credentials are never printed.
 
 Offline `_harness.preflight.cli` checks missing extras before lazy optional
 imports, prints masking/run context and contains errors without loading dotenv.
-Four narrated acts cover card discovery, refusal/recovery, trace relationships
-and shutdown; `DEMO_PAUSE=1` supports a live presentation of this local story.
+Five narrated acts cover card discovery, served-agent refusals (`ListTasks` without a
+verified caller, a non-JSON POST), refusal/recovery, trace relationships and shutdown; `DEMO_PAUSE=1` supports a live presentation of this local story.
 
 ## Local Boundary
 
 This uses `donkey_kit.a2a.build_app()`, the same official-SDK server that
 `donkey.serve(handler)` runs with uvicorn. The caller uses `httpx.ASGITransport`
-inside the application's **ASGI lifespan**. There is no TCP listener and no
+inside the application's **ASGI lifespan**. There is no TCP listener, so the loopback Host and Origin checks and the 413 body cap are
+proved by `demos/human-made/a2a/verify.py` over TCP, not here. There is no TCP listener and no
 claim that a real port or `Donkey.serve()`'s blocking uvicorn launcher was tested.
 The documented A2A 1.0 request uses `A2A-Version: 1.0`, JSON-RPC `SendMessage`,
 `ROLE_USER`, and text parts. The wire shape follows SDK `test_a2a_serve.py`.

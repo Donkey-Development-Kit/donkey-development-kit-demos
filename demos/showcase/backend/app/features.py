@@ -65,10 +65,10 @@ print(donkey.budget.remaining)   # updated in-band from the response""",
         "icon": "🧭",
         "title": "OpenAI Agents SDK deep adapter",
         "badge": "shipped",
-        "blurb": "The second deep adapter, next to LangGraph (Google ADK is the third): "
-        "donkey.openai_agents.model() returns a native OpenAIChatCompletionsModel on "
-        "a governed AsyncOpenAI. All three run the full conformance suite in CI; "
-        "the other five adapters are connection_kwargs()-only.",
+        "blurb": "The second deep adapter, next to LangGraph (Google ADK is the third, "
+        "Strands the fourth): donkey.openai_agents.model() returns a native "
+        "OpenAIChatCompletionsModel on a governed AsyncOpenAI. All four run the full "
+        "conformance suite in CI; the other four adapters are connection_kwargs()-only.",
         "action": "info",
         "prompt": "",
         "model": "gpt-5.1",
@@ -1738,6 +1738,164 @@ bound = await tools.langgraph()
 #   tokens per model call (more than tool_warn_count=20, more than
 #   tool_warn_tokens=10000). ... narrow the set with filter() ...
 narrow = tools.filter(allow=["get_*"])   # see tool-filter-tokens""",
+    },
+    {
+        "id": "adk-strands-conformance",
+        "group": "Model",
+        "icon": "🧪",
+        "title": "Conformance tier: LangGraph, OpenAI Agents, ADK, Strands",
+        "badge": "shipped",
+        "blurb": "Four deep adapters run the same conformance suite in CI: LangGraph, the "
+        "OpenAI Agents SDK, Google ADK (third) and Strands (fourth). A deep adapter is "
+        "checked against the suite's typed refusals, correlation and approval paths. "
+        "The other adapters keep connection_kwargs() only.",
+        "action": "info",
+        "prompt": "",
+        "model": "gpt-5.1",
+        "watch": "Descriptive only. This showcase runs LangGraph. The ADK and Strands "
+        "suites run offline against the simulator in CI, not against a live gateway. "
+        "Passing the suite does not make a framework's own features governed. Tools the "
+        "suite does not exercise are not covered.",
+        "without": """# Without DDK: each framework is wired by hand, and you find out per framework
+# whether a refusal reaches your code as a typed error or a string.""",
+        "with": """# SDK shipped; descriptive example, not executed by this card.
+# Deep adapters are conformance-gated in CI against the simulator:
+#   pytest --donkey-conformance --donkey-agent=my_app:build""",
+    },
+    {
+        "id": "otlp-log-records",
+        "group": "Observability",
+        "icon": "🗒️",
+        "title": "OTLP log records of DDK decisions",
+        "badge": "shipped",
+        "blurb": "An opt-in second OTLP signal beside spans. The SDK emits one structured "
+        "record at fixed points (a model call's outcome, a retry, an approval event). "
+        "Each record carries its span's trace and span ids and donkey.correlation_id, "
+        "so a log and its span join with no mapping.",
+        "action": "info",
+        "prompt": "",
+        "model": "gpt-5.1",
+        "watch": "Off by default: it needs DONKEY_TELEMETRY_LOGS and the [otel] extra. "
+        "It is not a bridge for your application's logs, nor for the SDK's free-text "
+        "logging lines. Prompt and completion text never ride a record. Not shown live "
+        "here; demo 26 in the demos repo runs it against a loopback collector.",
+        "without": """# Without DDK: your log lines and your traces share no key, so a reviewer
+# matches them by timestamp.""",
+        "with": """# SDK shipped; descriptive example, not executed by this card.
+# DONKEY_TELEMETRY_LOGS=1 with OTEL_EXPORTER_OTLP_ENDPOINT set
+# One record per model call: same trace/span id and donkey.correlation_id as its span.""",
+    },
+    {
+        "id": "owasp-mapping",
+        "group": "Observability",
+        "icon": "🛡️",
+        "title": "Refusals mapped to OWASP LLM Top 10",
+        "badge": "shipped",
+        "blurb": "Each typed refusal carries the OWASP Top 10 for LLM Applications (2025) "
+        "category it addresses, as a class attribute on the error type. A span or audit "
+        "row can name the policy and the category together. A PII block, for example, "
+        "is LLM02.",
+        "action": "info",
+        "prompt": "",
+        "model": "gpt-5.1",
+        "watch": "The category is evidence for a reviewer, not a compliance claim. The "
+        "mapping covers DDK's own refusals only, not what the model itself says or does. "
+        "Where no category fits, the refusal carries none.",
+        "without": """# Without DDK: the block is a string in a log, and the mapping to a
+# risk category is a spreadsheet someone keeps by hand.""",
+        "with": """# SDK shipped; descriptive example, not executed by this card.
+from donkey_kit import PIIDetected
+PIIDetected.owasp   # "LLM02"  (sensitive information disclosure)""",
+    },
+    {
+        "id": "air-gapped-doctor",
+        "group": "Developer tooling",
+        "icon": "🔌",
+        "title": "Air-gapped check: donkey doctor --offline",
+        "badge": "shipped",
+        "blurb": "donkey doctor --offline reports the configuration without making any "
+        "network call, so a locked-down host can check its setup before it ships.",
+        "action": "info",
+        "prompt": "",
+        "model": "gpt-5.1",
+        "watch": "It checks configuration only and reaches nothing. Offline mode is not "
+        "proof of air-gapped operation. A Local Mode gateway still registers with the "
+        "control plane and logs usage there, so it is not air-gapped (verified-apis: "
+        "UNSUPPORTED). Confirm the whole path with your network owners.",
+        "without": """# Without DDK: you find out a host cannot reach anything at the first
+# live call, in production.""",
+        "with": """# SDK shipped; descriptive example, not executed by this card.
+$ donkey doctor --offline
+# reports the configuration; makes no network call""",
+    },
+    {
+        "id": "audit-join",
+        "group": "Observability",
+        "icon": "🔗",
+        "title": "Audit join: run id to log, span and gateway header",
+        "badge": "shipped",
+        "blurb": "One run id ties your log line, the donkey.llm.chat span and the "
+        "X-Correlation-Id header the gateway receives. Start from any one of the three "
+        "and find the other two.",
+        "action": "info",
+        "prompt": "",
+        "model": "gpt-5.1",
+        "watch": "Shown against a loopback stub, not the Omni Gateway. Whether the real "
+        "gateway stores the header is not verified here. Retention and region belong to "
+        "your telemetry backend. Demo 27 and openai-agents/06 in the demos repo show the "
+        "join offline.",
+        "without": """# Without DDK: the log line, the trace and the gateway record each use
+# their own id, so the audit is a manual match.""",
+        "with": """# SDK shipped; descriptive example, not executed by this card.
+async with donkey.run(id=ticket.id, enduser_id=user.id):
+    log.info("answer", run_id=current_correlation_id())
+    result = await Runner.run(agent, ticket.text)
+# the same id is sent as X-Correlation-Id and set on donkey.llm.chat""",
+    },
+    {
+        "id": "residency-assertion",
+        "group": "Model",
+        "icon": "📍",
+        "title": "Residency assertion (configuration check)",
+        "badge": "shipped",
+        "blurb": "Declare the one region you require. The SDK checks the control-plane "
+        "host against it, and checks your declared LLM proxy region against it. A "
+        "mismatch raises ConfigError before any call, and the SDK never falls back to "
+        "another region.",
+        "action": "info",
+        "prompt": "",
+        "model": "gpt-5.1",
+        "watch": "A configuration check, not a data-residency guarantee. The SDK does not "
+        "derive the gateway's region, so you declare llm_proxy_region yourself. Nothing "
+        "is sent on the wire. The model provider behind the gateway, the OTLP collector, "
+        "A2A peers and MCP servers are not covered.",
+        "without": """# Without DDK: the region is a comment in a config file, and the proxy in
+# staging quietly points at another region.""",
+        "with": """# SDK shipped; descriptive example, not executed by this card.
+# DONKEY_RESIDENCY=<region>  DONKEY_LLM_PROXY_REGION=<region>
+# ConfigError at startup if either disagrees with the requirement""",
+    },
+    {
+        "id": "mtls-ingress",
+        "group": "Identity & Approvals",
+        "icon": "🪪",
+        "title": "mTLS client certificate at ingress",
+        "badge": "roadmap",
+        "blurb": "The gateway can require and validate a client certificate on inbound "
+        "TLS. The SDK has no client-certificate seam yet, so this card describes a "
+        "follow-up, not a shipped option. Callers authenticate with client_id and "
+        "client_secret today.",
+        "action": "info",
+        "prompt": "",
+        "model": "gpt-5.1",
+        "watch": "UNVERIFIED. Only the Omni Gateway 1.15 docs were read, with no live "
+        "capture. Unknown: whether a validated client certificate identifies the caller "
+        "as client_id does, and how it combines with client ID enforcement and JWT. "
+        "Not on SDK develop.",
+        "without": """# Without DDK: you wire the TLS context and the client certificate
+# yourself, against each gateway port.""",
+        "with": """# Roadmap; no SDK seam exists yet.
+# Today: DonkeyConfig(llm_proxy_client_id=..., llm_proxy_client_secret=...)""",
     },
 ]
 

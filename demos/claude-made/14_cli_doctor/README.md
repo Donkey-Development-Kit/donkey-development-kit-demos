@@ -10,12 +10,14 @@ make demo N=14
 
 **Needs:** `[cli]` + `[llm]` + `[local]`. Offline — incomplete config needs no
 network; the happy probe hits `start_gateway()`; the dead-origin act points at
-`127.0.0.1:9`.
+`127.0.0.1:9`. The `--offline` act sets a socket guard around the run and
+asserts no connect or name lookup was attempted.
 
-**Three acts.** Missing `DONKEY_LLM_PROXY_*` exits 1 and names every gap.
+**Four acts.** Missing `DONKEY_LLM_PROXY_*` exits 1 and names every gap.
 Pointed at the local simulator, gateway and credentials come back `[ok]` and
 the budget line states how stale the reading is. A closed local port is
-`GatewayUnavailable`: credentials stay `[--]`, not an `AuthError`.
+`GatewayUnavailable`: credentials stay `[--]`, not an `AuthError`. `donkey doctor --offline`
+lists each endpoint and its origin, and sends nothing.
 
 **Point at:** this is not `make doctor` in this repo (install/env probe). Do
 not confuse the two.
@@ -45,6 +47,7 @@ python run.py 14                           # same thing without make
 1. Incomplete config: `donkey doctor` exits 1 and names every gap.
 2. Against `start_gateway()`: gateway and credentials `[ok]`, plus how stale the budget reading is.
 3. A closed port: `GatewayUnavailable`, credentials `[--]` — not an `AuthError`.
+4. `--offline`: every endpoint listed with its origin (env or default); credentials, gateway and model `skip`; the socket guard saw no connect or lookup.
 
 **4. If something goes wrong:**
 

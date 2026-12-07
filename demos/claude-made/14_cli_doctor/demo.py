@@ -171,12 +171,64 @@ def act_3_dead_origin() -> None:
     )
 
 
+def act_4_offline_makes_no_call() -> None:
+    say.step(4, "--offline lists every endpoint and sends nothing")
+    say.code("donkey --json doctor --offline")
+    env = _base_env()
+    env.update(
+        {
+            "DONKEY_LLM_PROXY_URL": "https://gw.example.invalid/",
+            "DONKEY_LLM_PROXY_CLIENT_ID": _FAKE_ID,
+            "DONKEY_LLM_PROXY_CLIENT_SECRET": _FAKE_SECRET,
+            "OTEL_EXPORTER_OTLP_ENDPOINT": "https://collector.example.invalid:4318",
+        }
+    )
+    attempts: list[str] = []
+
+    import socket
+    from unittest import mock
+
+    def refuse_connect(self, address):  # type: ignore[no-untyped-def]
+        attempts.append(f"connect {address!r}")
+        raise OSError("demo socket guard: no network in offline mode")
+
+    def refuse_lookup(host, *args, **kwargs):  # type: ignore[no-untyped-def]
+        attempts.append(f"lookup {host!r}")
+        raise OSError("demo socket guard: no DNS in offline mode")
+
+    with (
+        mock.patch.object(socket.socket, "connect", refuse_connect),
+        mock.patch.object(socket, "getaddrinfo", refuse_lookup),
+    ):
+        code, output = _invoke_doctor(env, "--offline")
+
+    say.field("exit", code, raw=True)
+    rows = _rows(output)
+    _show(rows)
+    names = {str(r.get("name")): str(r.get("level")) for r in rows}
+    assert names.get("llm endpoint") == "info", names
+    assert names.get("credentials") == "skip", names
+    assert names.get("gateway") == "skip", names
+    assert names.get("model") == "skip", names
+    assert not attempts, attempts
+    say.ok(
+        "Every endpoint is listed with its origin; no socket was opened or name looked up"
+    )
+    say.note(
+        "This shows what this process did under the guard. It does not prove a "
+        "framework or your own code stays offline; check that with the socket guard "
+        "in air-gapped.mdx."
+    )
+
+
 def main() -> None:
     act_1_incomplete_config()
     say.pause()
     act_2_against_the_simulator()
     say.pause()
     act_3_dead_origin()
+    say.pause()
+    act_4_offline_makes_no_call()
 
     print()
     say.section("The point")

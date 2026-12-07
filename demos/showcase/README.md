@@ -6,7 +6,7 @@ actionable inside agent code**.
 
 - **Left pane** — a clickable catalog with side-by-side **Without DDK vs With
   DDK** code comparisons. **Live** cards are wired into this showcase; run them
-  to watch typed refusals, budgets and OTel spans. The 55-card catalog is grouped
+  to watch typed refusals, budgets and OTel spans. The 62-card catalog is grouped
   by **Model / MCP / A2A / Identity & Approvals / Observability / Developer tooling**.
   Three runnable protocol story cards use the story endpoint and frontend
   step/span rendering described below. Descriptive-only cards state

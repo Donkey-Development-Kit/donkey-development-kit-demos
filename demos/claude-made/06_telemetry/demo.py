@@ -185,8 +185,8 @@ async def _main() -> None:
                         json={"model": "local-model", "messages": []},
                     )
             assert await asyncio.to_thread(donkey.flush_telemetry, timeout_s=2.0)
-            # 0.3.0 also exports a `donkey.run` span that rolls the run's cost up; this
-            # step is about the three model-call spans inside it.
+            # Since 0.3.0 the SDK also exports a `donkey.run` span that rolls the run's cost
+            # up; this step is about the three model-call spans inside it.
             run_attrs = [
                 attributes(s) for s in received[1:] if s.name == "donkey.llm.chat"
             ]
