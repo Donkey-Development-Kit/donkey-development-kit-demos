@@ -65,10 +65,10 @@ print(donkey.budget.remaining)   # updated in-band from the response""",
         "icon": "🧭",
         "title": "OpenAI Agents SDK deep adapter",
         "badge": "shipped",
-        "blurb": "The second deep adapter, next to LangGraph (Google ADK is the third, "
-        "Strands the fourth): donkey.openai_agents.model() returns a native "
-        "OpenAIChatCompletionsModel on a governed AsyncOpenAI. All four run the full "
-        "conformance suite in CI; the other four adapters are connection_kwargs()-only.",
+        "blurb": "The second deep adapter, next to LangGraph: donkey.openai_agents.model() "
+        "returns a native OpenAIChatCompletionsModel on a governed AsyncOpenAI. All seven "
+        "deep adapters run the full conformance suite in CI; CrewAI alone stays at "
+        "connection_kwargs().",
         "action": "info",
         "prompt": "",
         "model": "gpt-5.1",
@@ -1743,16 +1743,16 @@ narrow = tools.filter(allow=["get_*"])   # see tool-filter-tokens""",
         "id": "adk-strands-conformance",
         "group": "Model",
         "icon": "🧪",
-        "title": "Conformance tier: LangGraph, OpenAI Agents, ADK, Strands",
+        "title": "Conformance tier: seven deep adapters",
         "badge": "shipped",
-        "blurb": "Four deep adapters run the same conformance suite in CI: LangGraph, the "
-        "OpenAI Agents SDK, Google ADK (third) and Strands (fourth). A deep adapter is "
-        "checked against the suite's typed refusals, correlation and approval paths. "
-        "The other adapters keep connection_kwargs() only.",
+        "blurb": "Seven deep adapters run the same conformance suite in CI: LangGraph, the "
+        "OpenAI Agents SDK, Google ADK, Strands, Microsoft Agent Framework, the Anthropic "
+        "SDK and LlamaIndex. A deep adapter is checked against the suite's typed refusals, "
+        "correlation and approval paths. CrewAI keeps connection_kwargs() only.",
         "action": "info",
         "prompt": "",
         "model": "gpt-5.1",
-        "watch": "Descriptive only. This showcase runs LangGraph. The ADK and Strands "
+        "watch": "Descriptive only. This showcase runs LangGraph. The other six "
         "suites run offline against the simulator in CI, not against a live gateway. "
         "Passing the suite does not make a framework's own features governed. Tools the "
         "suite does not exercise are not covered.",
