@@ -5,10 +5,11 @@ real `langchain_openai.ChatOpenAI`, so everything LangChain can do with a chat
 model still works, and nothing new appears in your stack traces.
 
 The roster is deliberately uneven, and it is worth saying why rather than
-implying eight equal integrations. Four frameworks — LangGraph, the OpenAI
-Agents SDK, Google ADK and Strands — are the deep, conformance-gated adapters. The other four are
-supported at the `connection_kwargs()` level, where most get base URL, headers
-and client configuration to spread onto the framework's own constructor. The
+implying eight equal integrations. Seven frameworks — LangGraph, the OpenAI
+Agents SDK, Google ADK, Strands, Microsoft Agent Framework, the Anthropic SDK and
+LlamaIndex — are the deep, conformance-gated adapters. The eighth, CrewAI, is
+supported at the `connection_kwargs()` level: base URL, headers and client
+configuration to spread onto the framework's own constructor. The
 Agents SDK's `connection_kwargs()` shows why the accessor is shaped per
 framework: it takes a pre-built `AsyncOpenAI`, so it is one key —
 `openai_client` — carrying header *and* transport injection as a single object.
@@ -49,11 +50,11 @@ ROSTER = [
     ("langgraph", "chat_model", True, "deep — conformance-gated"),
     ("adk", "model", True, "deep — conformance-gated"),
     ("strands", "model", True, "deep — conformance-gated"),
-    ("agent_framework", "chat_client", True, "connection_kwargs() + policy_middleware(); model="),
+    ("agent_framework", "chat_client", True, "deep — conformance-gated; policy_middleware(); model="),
     ("openai_agents", "model", True, "deep; connection_kwargs() → {openai_client}"),
-    ("anthropic", "client", False, "connection_kwargs(); native route needs Format=Anthropic"),
-    ("crewai", "llm", True, "connection_kwargs()"),
-    ("llamaindex", "llm", True, "connection_kwargs()"),
+    ("anthropic", "client", False, "deep — conformance-gated; native route needs Format=Anthropic"),
+    ("crewai", "llm", True, "connection_kwargs() only"),
+    ("llamaindex", "llm", True, "deep — conformance-gated; typed_refusals()"),
 ]
 
 MODEL = "gpt-4o"
@@ -143,8 +144,8 @@ def act_2_connection_kwargs(donkey: Donkey) -> None:
         "the supported surface."
     )
     say.note(
-        "LangGraph, the Agents SDK, ADK and Strands are the adapters held to the conformance "
-        "bar. LangGraph keeps ChatOpenAI on /chat/completions (use_responses_api=False), the one route "
+        "LangGraph, the Agents SDK, ADK, Strands, Agent Framework, Anthropic and LlamaIndex "
+        "are the adapters held to the conformance bar; CrewAI stays at connection_kwargs(). LangGraph keeps ChatOpenAI on /chat/completions (use_responses_api=False), the one route "
         "every upstream behind an OpenAI-format proxy serves; pass "
         "use_responses_api=True to opt into /responses on an OpenAI-routed proxy."
     )
@@ -275,10 +276,11 @@ def act_5_honesty() -> None:
     )
     say.bullet(
         "Conformance-tested against the simulator: the raw client, LangGraph, "
-        "the OpenAI Agents SDK, ADK's model() and Strands' model()."
+        "the OpenAI Agents SDK, ADK's model(), Strands' model(), Agent Framework, "
+        "the Anthropic SDK and LlamaIndex."
     )
     say.bullet(
-        "Signature-confirmed offline: every other adapter. "
+        "Signature-confirmed offline: CrewAI alone. "
         "The SDK's scripts/verify_frameworks.py builds each native object against "
         "the installed framework; Agent Framework's model= kwarg (not model_id) is "
         "confirmed that way against 1.19.0."
@@ -310,6 +312,6 @@ if __name__ == "__main__":
     preflight.cli(
         main,
         title="Demo 08 — native framework objects",
-        subtitle="Four deep adapters, four at connection_kwargs(), and no wrappers anywhere.",
+        subtitle="Seven deep adapters, one at connection_kwargs(), and no wrappers anywhere.",
         target="offline",
     )
