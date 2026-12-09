@@ -5,6 +5,8 @@ go through CrewAI's native OpenAI provider to the proxy's
 **`/chat/completions`** route. CrewAI owns the transport: the credentials go
 on the wire, but **no run id and no `last_call`**.
 
+CrewAI stays at `connection_kwargs()`. SDK 0.5.0 evaluated CrewAI for promotion and did not promote it (SDK #2138, recorded in #2142): at `crewai==1.15.50` no supported path carries the SDK's transport for CrewAI's native OpenAI sends, so CrewAI's own provider owns the wire. The blocker is upstream (SDK #2143), and the SDK's framework-support table marks CrewAI known-incompatible (#2152). It is not a gap a demo can close. CrewAI is not conformance-tested, and these scripts do not make it so.
+
 ## Install
 
 ```bash

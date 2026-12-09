@@ -65,10 +65,10 @@ print(donkey.budget.remaining)   # updated in-band from the response""",
         "icon": "🧭",
         "title": "OpenAI Agents SDK deep adapter",
         "badge": "shipped",
-        "blurb": "The second deep adapter, next to LangGraph (Google ADK is the third, "
-        "Strands the fourth): donkey.openai_agents.model() returns a native "
-        "OpenAIChatCompletionsModel on a governed AsyncOpenAI. All four run the full "
-        "conformance suite in CI; the other four adapters are connection_kwargs()-only.",
+        "blurb": "The second deep adapter, next to LangGraph: donkey.openai_agents.model() "
+        "returns a native OpenAIChatCompletionsModel on a governed AsyncOpenAI. All seven "
+        "deep adapters run the full conformance suite in CI; CrewAI alone stays at "
+        "connection_kwargs().",
         "action": "info",
         "prompt": "",
         "model": "gpt-5.1",
@@ -1743,16 +1743,16 @@ narrow = tools.filter(allow=["get_*"])   # see tool-filter-tokens""",
         "id": "adk-strands-conformance",
         "group": "Model",
         "icon": "🧪",
-        "title": "Conformance tier: LangGraph, OpenAI Agents, ADK, Strands",
+        "title": "Conformance tier: seven deep adapters",
         "badge": "shipped",
-        "blurb": "Four deep adapters run the same conformance suite in CI: LangGraph, the "
-        "OpenAI Agents SDK, Google ADK (third) and Strands (fourth). A deep adapter is "
-        "checked against the suite's typed refusals, correlation and approval paths. "
-        "The other adapters keep connection_kwargs() only.",
+        "blurb": "Seven deep adapters run the same conformance suite in CI: LangGraph, the "
+        "OpenAI Agents SDK, Google ADK, Strands, Microsoft Agent Framework, the Anthropic "
+        "SDK and LlamaIndex. A deep adapter is checked against the suite's typed refusals, "
+        "correlation and approval paths. CrewAI keeps connection_kwargs() only.",
         "action": "info",
         "prompt": "",
         "model": "gpt-5.1",
-        "watch": "Descriptive only. This showcase runs LangGraph. The ADK and Strands "
+        "watch": "Descriptive only. This showcase runs LangGraph. The other six "
         "suites run offline against the simulator in CI, not against a live gateway. "
         "Passing the suite does not make a framework's own features governed. Tools the "
         "suite does not exercise are not covered.",
@@ -1761,6 +1761,104 @@ narrow = tools.filter(allow=["get_*"])   # see tool-filter-tokens""",
         "with": """# SDK shipped; descriptive example, not executed by this card.
 # Deep adapters are conformance-gated in CI against the simulator:
 #   pytest --donkey-conformance --donkey-agent=my_app:build""",
+    },
+    {
+        "id": "agent-framework-deep",
+        "group": "Model",
+        "icon": "🪟",
+        "title": "Microsoft Agent Framework adapter",
+        "badge": "shipped",
+        "blurb": "A conformance-tested deep adapter since SDK 0.5.0. "
+        "donkey.agent_framework.chat_client() builds the framework's own "
+        "OpenAIChatCompletionClient on the governed transport, and policy_middleware() "
+        "ends a refused run as the typed DDK refusal, with the framework's "
+        "ChatClientException kept on .framework_error.",
+        "action": "info",
+        "prompt": "",
+        "model": "gpt-5.1",
+        "watch": "Descriptive only: this showcase chat runs on LangGraph. Demo 08 act 4 "
+        "and human-made/agent-framework/04 run the refusal path offline against the "
+        "simulator, with no gateway. Offline conformance, not a live gateway run.",
+        "without": """# Without DDK: Agent Framework wraps the gateway's 403 in its own
+# ChatClientException; your handler sees a framework error, not a PII refusal.""",
+        "with": """# SDK shipped; descriptive example, not executed by this card.
+agent = Agent(
+    client=donkey.agent_framework.chat_client("gpt-5.1"),
+    middleware=[donkey.agent_framework.policy_middleware()],
+)
+with donkey.run(id=ticket.id):
+    await agent.run(text)   # a refusal raises PIIDetected, not ChatClientException""",
+    },
+    {
+        "id": "anthropic-deep",
+        "group": "Model",
+        "icon": "🅰️",
+        "title": "Anthropic SDK adapter",
+        "badge": "shipped",
+        "blurb": "A conformance-tested deep adapter since SDK 0.5.0. "
+        "donkey.anthropic.client() returns the native anthropic client on the governed "
+        "transport; classify(err.response) types the APIStatusError it raises into the "
+        "same refusals every other adapter returns.",
+        "action": "info",
+        "prompt": "",
+        "model": "gpt-5.1",
+        "watch": "Descriptive only. It sends /v1/messages, so it needs a proxy "
+        "provisioned Format=Anthropic; the default OpenAI-format proxies return 404. "
+        "human-made/anthropic/02 runs the four refusal types offline against the "
+        "simulator; 01 runs live or against donkey mock.",
+        "without": """# Without DDK: the anthropic client raises PermissionDeniedError or
+# BadRequestError; you parse the body to learn which policy refused.""",
+        "with": """# SDK shipped; descriptive example, not executed by this card.
+client = donkey.anthropic.client()
+try:
+    await client.messages.create(model=model, max_tokens=64, messages=messages)
+except anthropic.APIStatusError as err:
+    refusal = classify(err.response)    # PIIDetected, TokenBudgetExceeded, ...""",
+    },
+    {
+        "id": "llamaindex-deep",
+        "group": "Model",
+        "icon": "🦙",
+        "title": "LlamaIndex adapter",
+        "badge": "shipped",
+        "blurb": "A conformance-tested deep adapter since SDK 0.5.0. "
+        "donkey.llamaindex.llm() returns a native OpenAILike on the governed transport "
+        "(chat route), and typed_refusals() makes a gateway refusal leave the block as "
+        "the typed DDK error.",
+        "action": "info",
+        "prompt": "",
+        "model": "gpt-5.1",
+        "watch": "Descriptive only: this showcase chat runs on LangGraph. "
+        "human-made/llamaindex/03 runs the refusal path offline against the simulator; "
+        "01 and 02 run live. Offline conformance, not a live gateway run.",
+        "without": """# Without DDK: OpenAILike re-raises the openai client's APIStatusError;
+# your handler sees an HTTP status, not which policy refused.""",
+        "with": """# SDK shipped; descriptive example, not executed by this card.
+llm = donkey.llamaindex.llm("gpt-5.1")   # a real OpenAILike
+with donkey.run(id=ticket.id), typed_refusals():
+    await llm.acomplete(text)            # a refusal raises PIIDetected""",
+    },
+    {
+        "id": "crewai-connection-kwargs",
+        "group": "Model",
+        "icon": "🚧",
+        "title": "CrewAI: connection_kwargs() only",
+        "badge": "shipped",
+        "blurb": "CrewAI is the one adapter not promoted to the conformance tier. SDK "
+        "0.5.0 evaluated it and kept it at connection_kwargs(): the SDK gives you the "
+        "base URL, headers and client configuration, and you pass them to CrewAI's own "
+        "constructor. The SDK's framework table marks CrewAI known-incompatible.",
+        "action": "info",
+        "prompt": "",
+        "model": "gpt-5.1",
+        "watch": "Descriptive only. At crewai==1.15.50 no supported path carries the "
+        "SDK's transport for CrewAI's native OpenAI sends, so CrewAI's own provider owns "
+        "the wire. The blocker is upstream (SDK #2143). Typed refusals and run-id "
+        "propagation are therefore not claimed for it. Demo 08 act 5 states this.",
+        "without": """# Without DDK: you copy the gateway URL and credentials into CrewAI by hand.""",
+        "with": """# SDK shipped; descriptive example, not executed by this card.
+kwargs = donkey.crewai.connection_kwargs()   # base URL, headers, client config
+llm = crewai.LLM(model="openai/gpt-5.1", **kwargs)  # CrewAI's own provider owns the wire""",
     },
     {
         "id": "otlp-log-records",

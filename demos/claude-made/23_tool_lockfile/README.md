@@ -21,7 +21,7 @@ supplies the catalog, and locked discovery checks it as it would at a gateway.
    tool (`tool_missing`), and a server no longer discovered (`server_missing`).
 3. Not drift: a new tool is dropped and shows in `ToolSet.excluded` with
    `reason="unpinned"`, and a new server version with the same tools binds.
-4. SDK 0.4.0 (#1981, ADR 0033): a locked set refuses `adk()`, `strands()`,
+4. **Breaking change in SDK 0.4.0** (#1981, ADR 0033): a locked set refuses `adk()`, `strands()`,
    `openai_agents()`, `agent_framework()` and `crewai()` with `ConfigError:
    ... cannot bind a locked ToolSet`, at bind time and before anything is built.
    Those frameworks take a server as one object and list its tools again

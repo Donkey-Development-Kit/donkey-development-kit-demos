@@ -249,14 +249,17 @@ Good filler if you are running ahead; safe to cut entirely if behind.
 
 ### 08 — framework objects
 
-**Say:** "Four deep adapters, four at `connection_kwargs()`. That is a deliberate
+**Say:** "Seven deep adapters, one at `connection_kwargs()`. That is a deliberate
 cut, not a roadmap gap." The uneven roster is easier to defend when you name it
-first.
+first. CrewAI is the one at `connection_kwargs()`, and the reason is upstream: at
+`crewai==1.15.50` no supported path carries the SDK's transport for its native OpenAI sends
+(SDK #2142, upstream gap #2143). It is a decision with an upstream reason, not an oversight.
 
 **Point at:** `connection_kwargs()` being the *entire supported surface* for
-four of the eight — which makes it the most load-bearing method in the module,
-not the least. LangGraph, the Agents SDK, ADK and Strands are the adapters held to the
-conformance bar, and all four call `/chat/completions`. And at `donkey.openai_agents`, which is the Agents SDK
+CrewAI — which keeps it a load-bearing method in the module, not a lesser one. LangGraph, the Agents SDK, ADK,
+Strands, Agent Framework, the Anthropic SDK and LlamaIndex are the adapters held to the
+conformance bar; the Anthropic one uses its native route, so its proxy needs
+`Format=Anthropic`. And at `donkey.openai_agents`, which is the Agents SDK
 adapter; `donkey.openai()` is the raw client and got the good name. Then point
 at `connection_kwargs()` for the Agents SDK: one key, `openai_client`, a real
 `AsyncOpenAI`. Agent Framework's `chat_client()` builds an
@@ -522,6 +525,7 @@ DEMO_PAUSE=1 make demo N=26
 
 **Story:** spans say what a call did. If your pipeline is built on logs, 0.4.0 can also send what DDK decided as OTLP log records. The switch is off by default. With it on, an allowed call is one INFO record and a refused call is one WARN record with its 403 and `pii_detected`, both under the run id. Turn on content capture for spans and the prompt text still never reaches the log payload.
 **Talking point:** the receiver is a loopback port this script runs, and the model is mocked. Do not say a backend ingests OTLP log records; DDK does not check that, and that includes Anypoint Monitoring. Each record carries the trace and span id of its own call, so a backend that links the two can join them. Pairs with 06 (telemetry) and 02 (typed refusals, act 6).
+**Act 5 (SDK 0.5.0):** a rejected approval is a decision that happens outside any call. It still ships one `donkey.approval.rejected` WARN record under the run id, with no trace or span id. The fix in 0.5.0 (#2154) is in the OTel 1.24 floor path, which the demo prints the installed version for; on a newer `opentelemetry-sdk` the act passes without exercising that path, so do not say it proves the fix.
 
 ### 27 - Audit join
 

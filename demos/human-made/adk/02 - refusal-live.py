@@ -1,15 +1,15 @@
 import asyncio
 
-import openai
-from donkey_kit import Donkey
-from donkey_kit.core.errors import DonkeyError, classify
+from donkey_kit import Donkey, DonkeyError, typed_refusals
 from google.adk.agents import Agent
 from google.adk.runners import InMemoryRunner
 
 # Needs donkey-kit[adk] and DONKEY_LLM_PROXY_* with llm-pii-detection-policy (Email, Reject).
-# LiteLLM re-raises the 403 as its own APIError, but the openai error with the full
-# response is on its cause chain. ADK's Runner drops that chain, so classify() runs in
-# on_model_error_callback, where the model call failed.
+# LiteLLM re-raises the 403 as its own APIError and ADK's Runner drops its cause chain, so the
+# typing happens in on_model_error_callback, where the model call failed. donkey.adk.model()
+# tags the error LiteLLM raised with the refusal the transport recorded, and
+# typed_refusals().resolve() reads that tag (SDK 0.5.0, #2155). It does not walk the cause
+# chain, so it does not depend on how a LiteLLM release builds its exception.
 #
 # python "demos/human-made/adk/02 - refusal-live.py"
 
@@ -17,11 +17,9 @@ PII_PROMPT = "Summarise this contact record in one line: John Doe, john.doe@exam
 
 
 def typed_refusal(callback_context, llm_request, error):
-    current = error
-    while current is not None:
-        if isinstance(current, openai.APIStatusError):
-            raise classify(current.response) from error
-        current = current.__cause__ or current.__context__
+    typed = typed_refusals().resolve(error)
+    if typed is not None:
+        raise typed from error
 
 
 donkey = Donkey.from_env()

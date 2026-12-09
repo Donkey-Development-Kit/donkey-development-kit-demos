@@ -12,7 +12,7 @@ make demo N=26
 **Needs:** `[llm,local,otel]`. Offline — model responses are `MockTransport`; the
 OTLP receiver is a real loopback port, so no external collector is contacted.
 
-**Four acts.**
+**Five acts.**
 
 1. An OTLP endpoint alone sends no records: spans export, and nothing is
    posted to `/v1/logs`.
@@ -23,11 +23,19 @@ OTLP receiver is a real loopback port, so no external collector is contacted.
    span, so a backend that links the two can join them.
 4. With `telemetry_capture_content` on, the prompt text and an email address
    still never reach the log payload: that setting applies to spans only.
+5. A reviewer rejects a pending approval outside any span. The
+   `donkey.approval.rejected` record (`WARN`) still reaches the collector, with the run
+   id and zero trace and span ids. SDK 0.5.0 fixes this case at the OpenTelemetry 1.24
+   floor, where the encoder used to drop the whole batch (#2154).
 
 **Point at:** this is an SDK behavior check against a local receiver. It does not
 say any backend ingests OTLP log records, and that includes Anypoint Monitoring.
-Approval and retry records exist (`donkey.approval.<outcome>`,
-`donkey.call.retry`) but are not exercised here; demo 19 covers the approval flow.
+Act 5 shows one approval record; the other outcomes and the retry records
+(`donkey.call.retry`) are not exercised, and demo 19 covers the approval flow.
+The act prints the installed `opentelemetry-sdk`. The floor bug only shows on 1.24,
+so on a newer SDK the act passes with or without the fix. To see it discriminate, run
+the demo in a throwaway venv with `opentelemetry-sdk==1.24.0`: on `donkey-kit==0.4.2` act 5
+fails (no record reaches the collector), on `donkey-kit==0.5.0` it passes.
 
 ## How to run
 
@@ -55,6 +63,8 @@ python run.py 26                           # same thing without make
 2. Two `donkey.call` records: `sev=9 model call allowed (200)` and `sev=13 model call refused (403)`.
 3. A PASS line saying both records match a span by trace id and span id.
 4. `prompt marker on the wire False` and `email on the wire False`.
+5. `donkey.approval.rejected sev=13 tool approval rejected`, `trace id / span id all zero (no span)`
+   and the installed `opentelemetry-sdk` version.
 
 **4. If something goes wrong:**
 

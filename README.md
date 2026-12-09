@@ -18,7 +18,7 @@ running model chat against `donkey mock` and protocol stories through scoped
 MCP/A2A simulation. Try the static replay on
 **[GitHub Pages](https://demos.donkey-kit.dev/)**,
 or run it live locally with `demos/showcase/run.sh`. The default site covers SDK
-`v0.5.0` (`main`); `/next/` covers SDK `develop`. The catalog has 62 cards, grouped by Model, MCP, A2A, Identity & Approvals,
+`v0.5.0` (`main`); `/next/` covers SDK `develop`. The catalog has 66 cards, grouped by Model, MCP, A2A, Identity & Approvals,
 Observability and Developer tooling: live chat cards for typed refusals (including regex prompt
 guard, request rate limit, CIBA pending/denied, terminal kill handling and
 refusal reactions, all against the simulator) plus descriptive-only cards that
@@ -69,7 +69,7 @@ checks upgrades a surface to live-verified status.
 | 05 | [conformance suite](demos/claude-made/05_conformance/) | Naive vs corrected agent in both in-process and server modes, matching verdicts and exemption errors | nothing (`[llm,test,local]`) |
 | 06 | [telemetry](demos/claude-made/06_telemetry/) | Cross-hop correlation, isolated attribution, real loopback OTLP and DDK-owned vs host-owned flush | offline-only (`[llm,local,test,cli,otel]`) |
 | 07 | [model handles](demos/claude-made/07_model_handles/) | Honest gaps: no `/models` catalog; points at `donkey doctor` (demo 14) | nothing |
-| 08 | [framework objects](demos/claude-made/08_framework_objects/) | Four deep adapters, four at `connection_kwargs()` (Agents SDK: `{openai_client}`), an Agent Framework `Agent` whose `policy_middleware()` ends a simulated PII refusal as `PIIDetected` | nothing |
+| 08 | [framework objects](demos/claude-made/08_framework_objects/) | Seven deep adapters, one at `connection_kwargs()` (Agents SDK: `{openai_client}`), an Agent Framework `Agent` whose `policy_middleware()` ends a simulated PII refusal as `PIIDetected` | nothing |
 | 09 | [LangGraph agent](demos/claude-made/09_langgraph_agent/) | A real tool-calling loop, governed end to end | **credentials** |
 | 10 | [last_call](demos/claude-made/10_last_call/) | Gateway identity, routing/usage on a 200 (model-based and semantic); `ModelSubstituted` when you opt in | nothing |
 | 11 | [donkey init](demos/claude-made/11_cli_init/) | Commented `.donkey-kit.toml`, every gap named at once, no secrets on disk | nothing (`[cli]`) |
@@ -140,17 +140,18 @@ rather than hide it:
 | `strands` | `/chat/completions` | yes | observed | `classify(err.response)` |
 | `crewai` | `/chat/completions` | no | unavailable | `classify(err.response)` |
 | `llamaindex` | `/chat/completions` | yes | observed | `classify(err.response)` |
-| `adk` | `/chat/completions` (LiteLLM) | yes | in `after_model_callback` (Runner's task) | `classify()` in `on_model_error_callback` |
+| `adk` | `/chat/completions` (LiteLLM) | yes | in `after_model_callback` (Runner's task) | `typed_refusals().resolve(error)` in `on_model_error_callback` (0.5.0) |
 | `anthropic` | `/v1/messages` (`Format=Anthropic`) | yes | observed | `classify(err.response)` |
 | `gemini` | `:generateContent` (`Format=Gemini`, plain `httpx`) | — | — | `classify(response)` |
 
 The typed-refusal column is the explicit pattern each script uses; it works on
-SDK 0.1.1 and later. From SDK 0.1.2, an error leaving
+SDK 0.1.1 and later, except ADK's, which needs 0.5.0 (it reads the tag
+`donkey.adk.model()` puts on the error, #2155). From SDK 0.1.2, an error leaving
 `donkey.run()` or `@donkey.governed` is already typed (`PIIDetected` and the
 rest, with the framework's own error on `exc.framework_error`), and
-`donkey_kit.typed_refusals()` does the same around any block. The older ADK 02
-script retains its explicit error callback; ADK 04's observation bridge is a
-separate concern and does not replace a refusal boundary.
+`donkey_kit.typed_refusals()` does the same around any block. ADK 02
+keeps an explicit error callback, because ADK's `Runner` drops the cause chain; ADK 04's
+observation bridge is a separate concern and does not replace a refusal boundary.
 
 The local simulator serves `/chat/completions` as well as `/responses`.
 LangGraph and Agent Framework have `start-gateway` scripts; Strands 03 uses
@@ -235,6 +236,7 @@ refusals typed. It is offline replay, not live delegation.
 | 01 | [basic-gw](demos/human-made/agent-framework/01%20-%20basic-gw.py) | `Agent(client=donkey.agent_framework.chat_client(...))` | proxy creds |
 | 02 | [typed-refusals-live](demos/human-made/agent-framework/02%20-%20typed-refusals-live.py) | `ChatClientException` → `classify(__cause__.response)` | proxy creds + policies |
 | 03 | [start-gateway](demos/human-made/agent-framework/03%20-%20start-gateway.py) | Agent against `start_gateway()`, every 2nd call PII | nothing (`[local]`) |
+| 04 | [policy-middleware-simulated](demos/human-made/agent-framework/04%20-%20policy-middleware-simulated.py) | `simulate(PIIDetected)` through a real `Agent`; `policy_middleware()` ends the run as the typed refusal (0.5.0) | nothing (`[agent_framework]`) |
 
 ### `strands/`
 
@@ -254,10 +256,12 @@ refusals typed. It is offline replay, not live delegation.
 | 02 | [typed-refusals-live](demos/human-made/crewai/02%20-%20typed-refusals-live.py) | PII / unknown model / bad creds | proxy creds + policies |
 | 01 | [basic-gw](demos/human-made/llamaindex/01%20-%20basic-gw.py) | `OpenAILike` `complete` and `chat` | proxy creds |
 | 02 | [typed-refusals-live](demos/human-made/llamaindex/02%20-%20typed-refusals-live.py) | PII / unknown model / bad creds | proxy creds + policies |
+| 03 | [typed-refusals-simulated](demos/human-made/llamaindex/03%20-%20typed-refusals-simulated.py) | `simulate(PIIDetected)` through `OpenAILike`; `typed_refusals()` raises it typed (0.5.0) | nothing (`[llamaindex]`) |
 | 01 | [basic-gw](demos/human-made/adk/01%20-%20basic-gw.py) | `LiteLlm` agent through `InMemoryRunner` | proxy creds |
 | 02 | [refusal-live](demos/human-made/adk/02%20-%20refusal-live.py) | PII 403 typed as `PIIDetected` in `on_model_error_callback` | proxy creds + PII policy |
 | 03 | [approvals](demos/human-made/adk/03%20-%20approvals.py) | Real App/Runner confirmation, decisions and replay protection with scripted model | nothing (`[adk]`, Python 3.12 environment) |
 | 04 | [bridged-observations](demos/human-made/adk/04%20-%20bridged-observations.py) | Factory/hand-built LiteLLM streamed callback observation, terminal usage | nothing (`[llm,adk]`, Python 3.12 environment) |
+| 05 | [typed-refusal-simulated](demos/human-made/adk/05%20-%20typed-refusal-simulated.py) | `simulate(PIIDetected)` through a real ADK Runner, typed from the tag in `on_model_error_callback` (0.5.0) | nothing (`[adk]`, Python 3.12 environment) |
 
 The [human-made conformance example](demos/human-made/conformance/) adds a compact
 agent, ordinary pytest assertions and both public conformance modes. Run
@@ -270,7 +274,7 @@ or an approval service. Rejection formats remain framework-native.
 | # | Script | Shows | Needs |
 |---|--------|-------|-------|
 | 01 | [native-messages](demos/human-made/anthropic/01%20-%20native-messages.py) | `donkey.anthropic.client()` on `/v1/messages`; `request-id` vs `request_id` | `Format=Anthropic` proxy, or `donkey mock` |
-| 02 | [typed-refusals-simulated](demos/human-made/anthropic/02%20-%20typed-refusals-simulated.py) | `simulate()` through the native Anthropic client | proxy creds (no network) |
+| 02 | [typed-refusals-simulated](demos/human-made/anthropic/02%20-%20typed-refusals-simulated.py) | `simulate()` through the native Anthropic client; `classify(err.response)` | nothing (`[anthropic]`) |
 | 01 | [native-generate-content](demos/human-made/gemini/01%20-%20native-generate-content.py) | `:generateContent` via `httpx` (no adapter ships) | `Format=Gemini` proxy, or `donkey mock` |
 | 02 | [openai-shape-rejected](demos/human-made/gemini/02%20-%20openai-shape-rejected.py) | Gemini's list envelope → `UpstreamRequestError` | `Format=Gemini` proxy |
 
@@ -455,9 +459,9 @@ The demos say these boundaries out loud rather than gloss over:
   fail-closed 503 are VERIFIED (POLICY SOURCE), not live-captured. The 503 is `UpstreamModelError`,
   not a content verdict. Neither sibling contract is a simulator vendor selector.
 - **Only one framework adapter has reached live-verified status; the rest have not.** The
-  raw client and the four deep adapters (LangGraph, the Agents SDK, ADK, Strands) are
-  conformance-tested against the simulator; every other adapter constructor is signature-confirmed
-  offline by the SDK's `scripts/verify_frameworks.py`. New native approval and
+  raw client and the seven deep adapters (LangGraph, the Agents SDK, ADK, Strands, Agent Framework,
+  the Anthropic SDK, LlamaIndex) are conformance-tested against the simulator; the CrewAI constructor
+  is signature-confirmed offline by the SDK's `scripts/verify_frameworks.py`. New native approval and
   observation companions add local runner evidence, including Agents customer
   conformance, not live verification. ADK's `gemini()` is
   live-verified through a `Format=Gemini` proxy. An adapter raises "blocked on
