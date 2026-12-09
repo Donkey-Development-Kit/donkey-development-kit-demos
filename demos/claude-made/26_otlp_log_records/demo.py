@@ -4,6 +4,9 @@ Spans say what a call did. Some pipelines are built on logs (a SIEM, a log index
 its own retention), so 0.4.0 can also send what DDK decided as OTLP log records. It is
 off by default, it carries no prompt or completion text, and a record joins its span.
 
+SDK 0.5.0 also ships a record that has no span (act 5), which broke at the OpenTelemetry
+1.24 floor (#2154).
+
 Run this script in a fresh process. No config files or credentials are read. The OTLP
 receiver binds a real loopback port; model responses use MockTransport. This verifies
 SDK behavior, not a deployed collector, and not that any backend ingests OTLP logs.
@@ -17,9 +20,10 @@ import asyncio
 import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.metadata import version
 
 import httpx
-from donkey_kit import Donkey, PIIDetected
+from donkey_kit import ApprovalRequired, Donkey, PIIDetected
 from donkey_kit._testing import http_clients, swap_transport
 from donkey_kit.core.config import DonkeyConfig
 
@@ -29,6 +33,7 @@ from _harness import preflight
 _MARKER = "PROMPT-TEXT-MARKER-not-a-real-secret"
 _EMAIL = "someone@example.invalid"
 _INFO, _WARN = 9, 13  # OTLP SeverityNumber
+_OTEL_FLOOR = "1.24"  # the oldest opentelemetry-sdk the [otel] extra allows
 
 
 def _value(any_value) -> object:
@@ -226,6 +231,57 @@ async def _main() -> None:
             "telemetry_capture_content applies to spans only. Every string on a record "
             "is also passed through the SDK's excerpt redaction and cut to 256 characters."
         )
+
+        say.pause()
+
+        say.step(5, "A record with no span still ships (SDK 0.5.0, #2154)")
+        say.code(
+            """
+            @donkey.tool(approval="required", risk="financial")
+            def refund(ticket): ...
+
+            donkey.approvals.reject(pending.id, rejected_by="reviewer")  # no span is active
+            """
+        )
+        records.clear()
+        async with Donkey(config(telemetry_logs=True)) as donkey:
+
+            @donkey.tool(approval="required", risk="financial")
+            def refund(ticket: str) -> str:
+                """Never runs: the reviewer rejects it."""
+                raise AssertionError("a rejected approval must not run the tool")
+
+            with donkey.run(id="log-demo-approval"):
+                try:
+                    refund("T-1")
+                except ApprovalRequired as exc:
+                    pending = exc.approval
+                else:
+                    raise AssertionError("a gated call must request approval")
+            # The decision is taken later, by someone else, outside any call's span.
+            donkey.approvals.reject(pending.id, rejected_by="demo.reviewer")
+            assert await asyncio.to_thread(donkey.flush_telemetry, timeout_s=3.0)
+
+        rejected = [
+            (rec, _attrs(rec.attributes))
+            for rec in records
+            if _attrs(rec.attributes).get("event.name") == "donkey.approval.rejected"
+        ]
+        assert len(rejected) == 1, [_attrs(r.attributes).get("event.name") for r in records]
+        rec, attrs = rejected[0]
+        assert rec.severity_number == _WARN and rec.body.string_value == "tool approval rejected"
+        assert not any(rec.trace_id) and not any(rec.span_id), "no span, so no ids to join"
+        assert attrs["donkey.correlation_id"] == "log-demo-approval"
+        say.field(f"{attrs['event.name']} sev={rec.severity_number}", rec.body.string_value, raw=True)
+        say.field("trace id / span id", "all zero (no span)", raw=True)
+        say.field("opentelemetry-sdk installed", version("opentelemetry-sdk"), raw=True)
+        say.ok("A record with no active span reached the collector, with the run id and no span ids")
+        say.note(
+            f"SDK 0.5.0 fixes a bug in this exact case at the OpenTelemetry {_OTEL_FLOOR} floor: "
+            "the encoder there dropped the whole batch. It only shows on an older SDK, so a run "
+            f"on a newer opentelemetry-sdk, like this one if it is above {_OTEL_FLOOR}, passes "
+            "with or without the fix."
+        )
     finally:
         await asyncio.to_thread(collector.shutdown)
         collector.server_close()
@@ -238,7 +294,10 @@ async def _main() -> None:
         "Whether a given backend ingests OTLP log records. DDK does not check that, and that includes Anypoint Monitoring."
     )
     say.bullet(
-        "Approval records (donkey.approval.<outcome>) and retry records (donkey.call.retry). Demo 19 covers the approval flow."
+        "Every approval outcome and the retry records (donkey.call.retry). Act 5 shows one approval record, a rejection. Demo 19 covers the approval flow."
+    )
+    say.bullet(
+        f"The OpenTelemetry {_OTEL_FLOOR} floor path, unless the installed opentelemetry-sdk printed in act 5 is {_OTEL_FLOOR}."
     )
     say.bullet(
         "A dead collector costing a call nothing. The SDK's own tests hold that; this run uses a live loopback receiver."

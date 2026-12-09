@@ -6,16 +6,16 @@ actionable inside agent code**.
 
 - **Left pane** — a clickable catalog with side-by-side **Without DDK vs With
   DDK** code comparisons. **Live** cards are wired into this showcase; run them
-  to watch typed refusals, budgets and OTel spans. The 62-card catalog is grouped
+  to watch typed refusals, budgets and OTel spans. The 66-card catalog is grouped
   by **Model / MCP / A2A / Identity & Approvals / Observability / Developer tooling**.
   Three runnable protocol story cards use the story endpoint and frontend
   step/span rendering described below. Descriptive-only cards state
   which SDK capabilities shipped and which limits still apply.
 - **Right pane** — a live chat backed by a real **LangGraph** agent.
 
-Catalog totals: **13 chat, 3 story, 1 pace, 1 conformance, 1 doctor and 36 info**
-cards; **20 live / 35 shipped** badges. By group: Model 16, MCP 9, A2A 4,
-Identity & Approvals 5, Observability 6, Developer tooling 15.
+Catalog totals: **13 chat, 3 story, 1 pace, 1 conformance, 1 doctor and 47 info**
+cards; **20 live / 45 shipped / 1 roadmap** badges. By group: Model 22, MCP 9, A2A 4,
+Identity & Approvals 6, Observability 9, Developer tooling 16.
 
 Model chat runs against **`donkey mock`**, DDK's local gateway simulator, which
 replays the *same captured gateway fixtures* DDK's error classifier is tested
@@ -125,7 +125,7 @@ For catalog-only changes, serialize `backend/app/features.py` into
 
 ```bash
 # From the repository root; serialization only, no SDK/backend/network needed.
-python3 -c 'import json, runpy; from pathlib import Path; p = Path("demos/showcase"); features = runpy.run_path(str(p / "backend/app/features.py"))["FEATURES"]; (p / "frontend/public/replay/features.json").write_text(json.dumps(features, indent=2, ensure_ascii=False) + "\n")'
+python3 -c 'import json, runpy; from pathlib import Path; p = Path("demos/showcase"); features = runpy.run_path(str(p / "backend/app/features.py"))["FEATURES"]; (p / "frontend/public/replay/features.json").write_text(json.dumps(features, indent=1) + "\n")'
 ```
 
 `make check-showcase` (also run on every PR) fails on any difference between
@@ -199,6 +199,10 @@ VITE_BASE=/ npx vite preview   # http://localhost:4173/
 | --- | --- | --- |
 | **Governed LLM client** | `donkey.langgraph.chat_model()` → native `ChatOpenAI` | A normal answer streams; a budget bar and one `donkey.llm.chat` span with `donkey.policy.decision=allow` appear. |
 | **OpenAI Agents SDK deep adapter** | `donkey.openai_agents.model()` → native `OpenAIChatCompletionsModel` | SDK shipped, descriptive-only. The second conformance-tested adapter next to LangGraph. Model round-trip is live-verified; conformance and approvals are tested offline. The showcase chat stays on LangGraph. |
+| **Microsoft Agent Framework adapter** | `donkey.agent_framework.chat_client()`, `policy_middleware()` | SDK shipped (conformance-tested since 0.5.0), descriptive-only. A refused run ends as the typed refusal, with `ChatClientException` on `.framework_error`. Run offline in demo 08 act 4 and `human-made/agent-framework/04`; the showcase chat stays on LangGraph. |
+| **Anthropic SDK adapter** | `donkey.anthropic.client()`, `classify(err.response)` | SDK shipped (conformance-tested since 0.5.0), descriptive-only. Needs a `Format=Anthropic` proxy. Run offline in `human-made/anthropic/02`. |
+| **LlamaIndex adapter** | `donkey.llamaindex.llm()`, `typed_refusals()` | SDK shipped (conformance-tested since 0.5.0), descriptive-only. Run offline in `human-made/llamaindex/03`. |
+| **CrewAI: connection_kwargs() only** | `donkey.crewai.connection_kwargs()` | SDK shipped, descriptive-only. Not promoted in 0.5.0: no supported path carries the SDK transport for CrewAI's native OpenAI sends (`crewai==1.15.50`, upstream SDK #2143), and the SDK's framework table marks it known-incompatible. No typed-refusal or run-id claim. |
 | **Typed refusals** (PII / injection / content-safety / budget) | `PIIDetected`, `PromptInjectionBlocked`, `ContentSafetyBlocked`, `TokenBudgetExceeded` | The chat shows a typed refusal card with entities/categories/`retry_after` and a remediation — not an opaque 403/429. **Compare live** shows the raw HTTP body a non-DDK app gets. |
 | **Typed refusals — Model Armor / CrowdStrike AIDR** | `ContentSafetyBlocked` (`.provider == "google-model-armor"` / `"crowdstrike-aidr"`, `.categories`) | SDK shipped, descriptive-only; no simulator sentinel serves these shapes. Model Armor's 403 is VERIFIED (LIVE); AIDR's is VERIFIED (POLICY SOURCE), not live-captured. Either fail-closed 503 stays a retryable `UpstreamModelError`. |
 | **Typed refusals — regex prompt guard / request rate limit** | `PromptInjectionBlocked` (`policy="regex-prompt-guard"`), `RequestRateLimitExceeded.retry_after`, `donkey.budget.requests` | Live, through the `donkey-sim/regex-prompt-guard` and `donkey-sim/request-rate-limit` sentinels; both shapes VERIFIED (LIVE). A deny-list match is typed and names its patterns. A request-count 429 is never confused with a token-budget 429: `retry_after` comes from `x-ratelimit-reset`, and the chat shows `donkey.budget.requests` at 0 of 3. The window numbers are the capture's. The request-rate-limit card runs on a throwaway `Donkey`, so the pacing card is unaffected. Compare live shows the raw bodies. |

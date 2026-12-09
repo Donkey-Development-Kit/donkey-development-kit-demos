@@ -25,7 +25,7 @@ compares descriptor cost before and after filtering. The estimate is not billing
 LangGraph, LlamaIndex and Anthropic bindings enforce per tool; filtering even
 every tool out does not remove a server governance check.
 
-The fourth act is the SDK 0.4.0 change to `deny=`: it ignores case, Unicode
+The fourth act is a **breaking change in SDK 0.4.0** to `deny=` (#2013, #2061): it ignores case, Unicode
 compatibility forms and invisible characters, and reads a cross-script lookalike
 as the letter it imitates. `deny=["delete_*"]` drops `Delete_report`, a
 `dеlete_cache` with a Cyrillic `е`, and a name with a zero-width space. A name

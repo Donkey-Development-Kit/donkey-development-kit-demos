@@ -140,17 +140,18 @@ rather than hide it:
 | `strands` | `/chat/completions` | yes | observed | `classify(err.response)` |
 | `crewai` | `/chat/completions` | no | unavailable | `classify(err.response)` |
 | `llamaindex` | `/chat/completions` | yes | observed | `classify(err.response)` |
-| `adk` | `/chat/completions` (LiteLLM) | yes | in `after_model_callback` (Runner's task) | `classify()` in `on_model_error_callback` |
+| `adk` | `/chat/completions` (LiteLLM) | yes | in `after_model_callback` (Runner's task) | `typed_refusals().resolve(error)` in `on_model_error_callback` (0.5.0) |
 | `anthropic` | `/v1/messages` (`Format=Anthropic`) | yes | observed | `classify(err.response)` |
 | `gemini` | `:generateContent` (`Format=Gemini`, plain `httpx`) | — | — | `classify(response)` |
 
 The typed-refusal column is the explicit pattern each script uses; it works on
-SDK 0.1.1 and later. From SDK 0.1.2, an error leaving
+SDK 0.1.1 and later, except ADK's, which needs 0.5.0 (it reads the tag
+`donkey.adk.model()` puts on the error, #2155). From SDK 0.1.2, an error leaving
 `donkey.run()` or `@donkey.governed` is already typed (`PIIDetected` and the
 rest, with the framework's own error on `exc.framework_error`), and
-`donkey_kit.typed_refusals()` does the same around any block. The older ADK 02
-script retains its explicit error callback; ADK 04's observation bridge is a
-separate concern and does not replace a refusal boundary.
+`donkey_kit.typed_refusals()` does the same around any block. ADK 02
+keeps an explicit error callback, because ADK's `Runner` drops the cause chain; ADK 04's
+observation bridge is a separate concern and does not replace a refusal boundary.
 
 The local simulator serves `/chat/completions` as well as `/responses`.
 LangGraph and Agent Framework have `start-gateway` scripts; Strands 03 uses
@@ -235,6 +236,7 @@ refusals typed. It is offline replay, not live delegation.
 | 01 | [basic-gw](demos/human-made/agent-framework/01%20-%20basic-gw.py) | `Agent(client=donkey.agent_framework.chat_client(...))` | proxy creds |
 | 02 | [typed-refusals-live](demos/human-made/agent-framework/02%20-%20typed-refusals-live.py) | `ChatClientException` → `classify(__cause__.response)` | proxy creds + policies |
 | 03 | [start-gateway](demos/human-made/agent-framework/03%20-%20start-gateway.py) | Agent against `start_gateway()`, every 2nd call PII | nothing (`[local]`) |
+| 04 | [policy-middleware-simulated](demos/human-made/agent-framework/04%20-%20policy-middleware-simulated.py) | `simulate(PIIDetected)` through a real `Agent`; `policy_middleware()` ends the run as the typed refusal (0.5.0) | nothing (`[agent_framework]`) |
 
 ### `strands/`
 
@@ -254,10 +256,12 @@ refusals typed. It is offline replay, not live delegation.
 | 02 | [typed-refusals-live](demos/human-made/crewai/02%20-%20typed-refusals-live.py) | PII / unknown model / bad creds | proxy creds + policies |
 | 01 | [basic-gw](demos/human-made/llamaindex/01%20-%20basic-gw.py) | `OpenAILike` `complete` and `chat` | proxy creds |
 | 02 | [typed-refusals-live](demos/human-made/llamaindex/02%20-%20typed-refusals-live.py) | PII / unknown model / bad creds | proxy creds + policies |
+| 03 | [typed-refusals-simulated](demos/human-made/llamaindex/03%20-%20typed-refusals-simulated.py) | `simulate(PIIDetected)` through `OpenAILike`; `typed_refusals()` raises it typed (0.5.0) | nothing (`[llamaindex]`) |
 | 01 | [basic-gw](demos/human-made/adk/01%20-%20basic-gw.py) | `LiteLlm` agent through `InMemoryRunner` | proxy creds |
 | 02 | [refusal-live](demos/human-made/adk/02%20-%20refusal-live.py) | PII 403 typed as `PIIDetected` in `on_model_error_callback` | proxy creds + PII policy |
 | 03 | [approvals](demos/human-made/adk/03%20-%20approvals.py) | Real App/Runner confirmation, decisions and replay protection with scripted model | nothing (`[adk]`, Python 3.12 environment) |
 | 04 | [bridged-observations](demos/human-made/adk/04%20-%20bridged-observations.py) | Factory/hand-built LiteLLM streamed callback observation, terminal usage | nothing (`[llm,adk]`, Python 3.12 environment) |
+| 05 | [typed-refusal-simulated](demos/human-made/adk/05%20-%20typed-refusal-simulated.py) | `simulate(PIIDetected)` through a real ADK Runner, typed from the tag in `on_model_error_callback` (0.5.0) | nothing (`[adk]`, Python 3.12 environment) |
 
 The [human-made conformance example](demos/human-made/conformance/) adds a compact
 agent, ordinary pytest assertions and both public conformance modes. Run
@@ -270,7 +274,7 @@ or an approval service. Rejection formats remain framework-native.
 | # | Script | Shows | Needs |
 |---|--------|-------|-------|
 | 01 | [native-messages](demos/human-made/anthropic/01%20-%20native-messages.py) | `donkey.anthropic.client()` on `/v1/messages`; `request-id` vs `request_id` | `Format=Anthropic` proxy, or `donkey mock` |
-| 02 | [typed-refusals-simulated](demos/human-made/anthropic/02%20-%20typed-refusals-simulated.py) | `simulate()` through the native Anthropic client | proxy creds (no network) |
+| 02 | [typed-refusals-simulated](demos/human-made/anthropic/02%20-%20typed-refusals-simulated.py) | `simulate()` through the native Anthropic client; `classify(err.response)` | nothing (`[anthropic]`) |
 | 01 | [native-generate-content](demos/human-made/gemini/01%20-%20native-generate-content.py) | `:generateContent` via `httpx` (no adapter ships) | `Format=Gemini` proxy, or `donkey mock` |
 | 02 | [openai-shape-rejected](demos/human-made/gemini/02%20-%20openai-shape-rejected.py) | Gemini's list envelope → `UpstreamRequestError` | `Format=Gemini` proxy |
 

@@ -5,6 +5,9 @@ transport. It sends `/v1/messages`, so it needs a proxy provisioned
 **`Format=Anthropic`** (e.g. `ddk-anthropic-inbound`). The default DDK proxies
 are `Format=OpenAI` and return 404 on `/v1/messages`.
 
+The Anthropic SDK is a conformance-tested adapter from SDK 0.5.0 (#2140). Its refusal
+path is `classify(err.response)` on the `APIStatusError` the client raises (02).
+
 ## Install
 
 ```bash
@@ -42,7 +45,7 @@ The reply is the replayed capture, not a model answer. Every response carries
 | # | Script | Gateway | Extra needs |
 |---|---|---|---|
 | 01 | `native-messages.py` | live `Format=Anthropic`, or `donkey mock` | — |
-| 02 | `typed-refusals-simulated.py` | none (in-process) | any `DONKEY_LLM_PROXY_*` values |
+| 02 | `typed-refusals-simulated.py` | none (in-process) | `[anthropic]`; no proxy variables |
 
 ### 01 — native-messages
 
@@ -62,7 +65,9 @@ python "demos/human-made/anthropic/02 - typed-refusals-simulated.py"
 ```
 
 `donkey.simulate(...)` works for the Anthropic client too, because it shares
-the governed transport. **You should see:** one line per refusal —
+the governed transport. The script carries its own placeholder config, so it needs no
+credentials and runs under `scripts/verify_sdk_coverage.py --frameworks`.
+**You should see:** one line per refusal —
 `<anthropic error> -> <SDK type> <policy> <correlation id>`.
 
 ## If something goes wrong

@@ -27,12 +27,16 @@ FRAMEWORKS = (
     "strands/05 - approvals.py",
     "adk/03 - approvals.py",
     "adk/04 - bridged-observations.py",
+    "adk/05 - typed-refusal-simulated.py",
+    "agent-framework/04 - policy-middleware-simulated.py",
+    "anthropic/02 - typed-refusals-simulated.py",
+    "llamaindex/03 - typed-refusals-simulated.py",
 )
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--frameworks", action="store_true", help="run only ADK/Strands")
+    parser.add_argument("--frameworks", action="store_true", help="run only the framework examples (ADK, Strands, Agent Framework, Anthropic, LlamaIndex)")
     args = parser.parse_args()
     env = {
         key: value

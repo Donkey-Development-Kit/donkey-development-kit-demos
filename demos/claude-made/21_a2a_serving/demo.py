@@ -161,6 +161,12 @@ async def _main() -> None:
                     "ListTasks and the non-JSON POST get typed refusals; no task list is returned"
                 )
                 say.note(
+                    "ListTasks needs a verified caller, which only an authentication "
+                    "middleware in front of the app can set (scope['user']). Adding that "
+                    "middleware is the caller's responsibility; this app has none, so every "
+                    "caller is anonymous and the listing is refused."
+                )
+                say.note(
                     "ASGI transport has no loopback socket, so the Host (400) and Origin (403) "
                     "checks and the 413 body cap are verified over TCP by "
                     "demos/human-made/a2a/verify.py, not here."

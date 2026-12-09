@@ -219,6 +219,13 @@ def act_4_offline_makes_no_call() -> None:
         "framework or your own code stays offline; check that with the socket guard "
         "in air-gapped.mdx."
     )
+    say.note(
+        "Not verified here: the frameworks' own callouts. The SDK docs read the LiteLLM "
+        "price-map fetch and CrewAI telemetry from source and did not watch the wire. "
+        "Anthropic's OpenTelemetry options, ADK's web and CLI servers, LlamaIndex's "
+        "first-use downloads and the Agent Framework test environment's posthog package "
+        "are not verified either way. Check the ones you use with a socket guard."
+    )
 
 
 def main() -> None:

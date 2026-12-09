@@ -19,6 +19,10 @@ verified caller, a non-JSON POST), refusal/recovery, trace relationships and shu
 
 ## Local Boundary
 
+`ListTasks` is refused because the app has no verified caller: that is
+`scope["user"]`, which only an authentication middleware in front of the app can set.
+Adding that middleware is the caller's responsibility; the demo adds none.
+
 This uses `donkey_kit.a2a.build_app()`, the same official-SDK server that
 `donkey.serve(handler)` runs with uvicorn. The caller uses `httpx.ASGITransport`
 inside the application's **ASGI lifespan**. There is no TCP listener, so the loopback Host and Origin checks and the 413 body cap are
