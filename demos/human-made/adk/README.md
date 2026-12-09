@@ -100,9 +100,10 @@ python "demos/human-made/adk/05 - typed-refusal-simulated.py"
 The offline form of 02. `simulate(PIIDetected)` injects the captured refusal into
 the governed transport, and a real ADK `Runner` runs the call. With the 02 callback
 (`typed_refusals().resolve(error)`) the run raises `PIIDetected`; without any
-callback it raises LiteLLM's untyped `APIError`, so the callback is what types it.
-No credentials or live calls. **You should see:** `with the callback PIIDetected` and
-`without the callback APIError`.
+callback it raises an untyped error from LiteLLM, so the callback is what types it.
+The class name depends on the LiteLLM release (`APIError` on 1.102.4, `PermissionDeniedError`
+in CI), and the script does not assert it. No credentials or live calls.
+**You should see:** `with the callback PIIDetected` and `without the callback <untyped class>`.
 
 This does not show that the tag beats the cause chain. With the LiteLLM in this
 environment, the older `classify(err.response)` walk also types the simulated
