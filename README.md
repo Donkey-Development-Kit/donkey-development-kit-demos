@@ -18,7 +18,7 @@ running model chat against `donkey mock` and protocol stories through scoped
 MCP/A2A simulation. Try the static replay on
 **[GitHub Pages](https://demos.donkey-kit.dev/)**,
 or run it live locally with `demos/showcase/run.sh`. The default site covers SDK
-`v0.4.0` (`main`); `/next/` covers SDK `develop`. The catalog has 55 cards, grouped by Model, MCP, A2A, Identity & Approvals,
+`v0.5.0` (`main`); `/next/` covers SDK `develop`. The catalog has 55 cards, grouped by Model, MCP, A2A, Identity & Approvals,
 Observability and Developer tooling: live chat cards for typed refusals (including regex prompt
 guard, request rate limit, CIBA pending/denied, terminal kill handling and
 refusal reactions, all against the simulator) plus descriptive-only cards that
