@@ -89,6 +89,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install framework-only SDK extras
-        run: python -m pip install -e . "donkey-kit[llm,adk,strands] @ git+https://github.com/Donkey-Development-Kit/donkey-development-kit.git@develop#subdirectory=python"
+        run: python -m pip install -e . "donkey-kit[llm,adk,strands,anthropic,llamaindex] @ git+https://github.com/Donkey-Development-Kit/donkey-development-kit.git@develop#subdirectory=python"
+      # agent-framework/04 and the frameworks coverage run need the two Agent Framework
+      # packages; the SDK's [agent_framework] extra pulls in every agent-framework-* integration.
+      - name: install agent-framework (frameworks coverage)
+        run: python -m pip install agent-framework-core agent-framework-openai
       - name: Native approval and observation examples
         run: python scripts/verify_sdk_coverage.py --frameworks

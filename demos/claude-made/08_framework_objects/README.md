@@ -16,7 +16,7 @@ reported with their exact `pip install` line.
 Microsoft Agent Framework, the Anthropic SDK and LlamaIndex are the deep, conformance-gated
 adapters. CrewAI is the one supported at `connection_kwargs()` — the SDK gives you base URL,
 headers and client configuration, and you pass them to the framework's own constructor. Name that first; it is much easier to defend
-as a decision than to explain as a gap.
+as a decision than to explain as a gap. The decision has a reason: CrewAI was evaluated for promotion in SDK 0.5.0 and not promoted (SDK #2138, recorded in #2142): at `crewai==1.15.50` no supported path carries the SDK's transport for CrewAI's native OpenAI sends, so CrewAI's own provider owns the wire. The blocker is upstream (SDK #2143), and the SDK's framework-support table marks CrewAI known-incompatible (#2152). It is not a gap a demo can close.
 
 **Point at:** `connection_kwargs()` is the *entire supported surface* for CrewAI,
 which keeps it a load-bearing method here, not a lesser one. LangGraph, the Agents SDK, ADK, Strands, Agent Framework, the Anthropic SDK and

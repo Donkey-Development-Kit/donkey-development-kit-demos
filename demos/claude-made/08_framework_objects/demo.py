@@ -280,6 +280,12 @@ def act_5_honesty() -> None:
         "the Anthropic SDK and LlamaIndex."
     )
     say.bullet(
+        "Not promoted: CrewAI stays at connection_kwargs() (SDK #2138, #2142). At "
+        "crewai==1.15.50 no supported path carries the SDK's transport for its native "
+        "OpenAI sends; the blocker is upstream (SDK #2143), so it is known-incompatible "
+        "in the SDK's framework-support table (#2152)."
+    )
+    say.bullet(
         "Signature-confirmed offline: CrewAI alone. "
         "The SDK's scripts/verify_frameworks.py builds each native object against "
         "the installed framework; Agent Framework's model= kwarg (not model_id) is "

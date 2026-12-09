@@ -52,6 +52,13 @@ sanitized downstream refusals, and task-worker drainage via ASGI lifespan with
 an isolated in-memory OTel provider. Neither demo exercises gateway exposure,
 `donkey expose`, `donkey dev` or a deployment, or changes live verification status.
 
+## Served-agent refusals
+
+`verify.py` probes `ListTasks` (-32004), a bad `Host` (400), a cross-origin POST (403),
+a non-JSON POST (415) and a body over 4 MiB (413) over loopback. A verified caller is
+`scope["user"]`, set by an authentication middleware in front of the app; adding that
+middleware is the caller's responsibility, and the script adds none.
+
 ## Outbound
 
 `02 - outbound-simulated.py` calls a governed agent with `donkey.a2a.send()` and

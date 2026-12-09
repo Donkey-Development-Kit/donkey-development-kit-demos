@@ -193,11 +193,11 @@ verification status, not the demos'.
 
 ### SDK 0.4.0 Coverage
 
-SDK `v0.4.0` (Phase 4, "Enterprise readiness", tagged 2026-12-03) is pinned by
-`main` (`==0.4.0`). `develop` tracks SDK `develop` (`@develop`). The status
-column gives the SDK docs' verification status, not the demos'. The 0.4.0
-rows below are the epic's coverage map (#136); rows marked *roadmap only* are
-descriptive and have no narrative demo.
+SDK `v0.4.0` (Phase 4, "Enterprise readiness", tagged 2026-12-03) was the pin
+on `main` until the 0.5.0 promotion (see below). The status column gives the SDK
+docs' verification status, not the demos'. The 0.4.0 rows below are the epic's
+coverage map (#136); rows marked *roadmap only* are descriptive and have no
+narrative demo.
 
 | SDK surface | SDK status | Demo coverage |
 |---|---|---|
@@ -209,10 +209,30 @@ descriptive and have no narrative demo.
 | Locked `ToolSet` refuses whole-server bindings on adk, strands, openai_agents, agent_framework, crewai (`ConfigError`) | offline-verified | **23** act 4: each installed whole-server binding raises `ConfigError` at bind time; `human-made/langgraph/12` comment |
 | Approval resume bound to the requester (`AuthError`, ADR 0038) | offline-verified | **19** step 5 and `human-made/langgraph/10`: a resume under another user's token is `AuthError`, tool not run |
 | `deny` matching case, Unicode and lookalikes; `allow` exact | offline-verified | **12** act 4: `deny=["delete_*"]` drops case, Cyrillic and zero-width lookalikes; a private-use name is dropped with a warning; `allow` exact |
-| Residency assertion | UNSUPPORTED | *Roadmap only.* Descriptive showcase card; not demonstrated |
+| Residency assertion (#1948) | UNSUPPORTED | *Roadmap only.* Descriptive showcase card; not demonstrated |
 | mTLS at ingress (#607) | UNVERIFIED | *Roadmap only.* Descriptive showcase card; not demonstrated |
 | `donkey status` removed (#1962), `run(id=)` pattern (#2005), header-origin gating (#2021), config and token limits (#2020), bounded MCP reads (#2011), latency budget (#1906), API stability tiers (#1905) | per SDK 0.4.0 notes | *Roadmap only.* Boundary rows, not narrative demos |
 | ADK and Strands conformance adapters | conformance-tested | `human-made/adk` 01-04, `human-made/strands` 01-05; demo 08 |
+
+### SDK 0.5.0 Coverage
+
+SDK `v0.5.0` (tagged 2026-12-09) is pinned by `main` (`==0.5.0`, promoted by PR
+#144). `develop` tracks SDK `develop` (`@develop`). **0.5.0 has no breaking
+changes**: `MIGRATION.md` has no 0.5.0 section, and no existing demo needed a
+change to keep running. The epic is #153. The status column gives the SDK docs'
+verification status, not the demos'; rows marked *descriptive* have no narrative
+demo.
+
+| SDK surface | SDK status | Demo coverage |
+|---|---|---|
+| Agent Framework promoted to a conformance-tested adapter (#2139); refusal path `policy_middleware()` | conformance-tested | **08** act 4 and `human-made/agent-framework/04` (offline: `simulate(PIIDetected)` through a real `Agent`, typed refusal with `.framework_error`); `01`-`03` live and local |
+| Anthropic SDK promoted (#2140); refusal path `classify(err.response)` | conformance-tested | `human-made/anthropic/02` (offline, four refusal types) and `01` live or `donkey mock` |
+| LlamaIndex promoted (#2141); refusal path `typed_refusals()` | conformance-tested | `human-made/llamaindex/03` (offline: `simulate(PIIDetected)` around `OpenAILike.acomplete`); `01`-`02` live |
+| CrewAI evaluated and not promoted (#2138, recorded in #2142); upstream gap #2143; known-incompatible in the SDK framework table (#2152) | stays at `connection_kwargs()` | **08** act 5 and `human-made/crewai/README.md` state the reason (`crewai==1.15.50`). Not a gap a demo can close |
+| Log records outside a span ship at the OTel 1.24 floor (#2154) | offline-verified (the bug is in the 1.24 floor branch only) | **26** act 5: a rejected approval emits one `donkey.approval.rejected` WARN record with no trace or span id and the run's correlation id. Passes on any OTel; it only exercises the fixed path on 1.24. Checked in a throwaway venv with `opentelemetry-sdk==1.24.0`: SDK 0.4.2 ships no record (act 5 fails with an empty record list), SDK 0.5.0 passes |
+| ADK types a refusal from the tag via `typed_refusals().resolve(error)` (#2155) | live-verified (02), offline (05) | `human-made/adk/02` (live) and `05` (offline). With the LiteLLM tested here the old cause-chain walk also types the simulated refusal, so 05 shows the callback typing it, not the tag beating the chain |
+| Docs, CI and release plumbing (#2145, #2153, #2159, #2163) | per SDK 0.5.0 notes | *Descriptive.* No demo |
+| Seven deep adapters, one at `connection_kwargs()` | conformance-tested | Showcase cards for each adapter and the "Conformance tier" card; `README.md` support table |
 
 ### Release promotion (after each PyPI release)
 
@@ -236,6 +256,11 @@ all complete; `coverage` passes. The `Deploy showcase` workflow runs on pushes t
 only, so the `develop` deploy job is rejected before any step runs (runs
 47286147850 and 46923967609). `/next/` is therefore not refreshed from `develop`
 until that environment's branch policy also allows `develop`.
+
+Verified for 0.5.0 on 2026-12-09 against PyPI `donkey-kit==0.5.0` in a Python 3.12
+venv: `make offline`, `make coverage`, `coverage --frameworks`, `make check-showcase`,
+`make check-sdk` and `ruff check .` all exit 0. `main` pins `==0.5.0` (PR #144) and
+`develop` was realigned to it (PR #145).
 
 ---
 

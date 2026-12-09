@@ -156,6 +156,10 @@ def main() -> None:
             print(
                 "PASS: ListTasks refused (-32004) with no verified caller; no task list returned"
             )
+            print(
+                "NOTE: a verified caller is scope['user'], set by an authentication middleware "
+                "in front of the app. Adding that middleware is the caller's responsibility."
+            )
 
             rebind = client.get(
                 "/.well-known/agent-card.json", headers={"Host": "rebind.example.invalid"}

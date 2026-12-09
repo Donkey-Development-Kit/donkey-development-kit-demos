@@ -52,10 +52,14 @@ after_model_callback)` and `after run unobserved (Runner's task)`.
 python "demos/human-made/adk/02 - refusal-live.py"
 ```
 
-A PII prompt. LiteLLM re-raises the 403 as its own `APIError`, with the openai
-error and its full response on the cause chain. ADK's `Runner` drops that chain,
-so an `on_model_error_callback` finds the openai error and raises
-`classify(err.response)` where the model call failed. **You should see:**
+A PII prompt. LiteLLM re-raises the 403 as its own `APIError` and ADK's `Runner`
+drops the cause chain, so an `on_model_error_callback` types the refusal where the
+model call failed. `donkey.adk.model()` tags the error LiteLLM raised with the
+refusal the transport recorded, and `typed_refusals().resolve(error)` reads that
+tag (SDK 0.5.0, #2155). The script no longer walks the cause chain for the openai
+error and calls `classify(err.response)`, which depended on how a LiteLLM release
+builds its exception: newer ones carry a bodyless synthetic response. An error that
+is not a gateway refusal passes through. **You should see:**
 `PIIDetected ['Email']`. Without the policy it prints `NO REFUSAL`.
 
 ### 03 - approvals
@@ -86,6 +90,25 @@ its task. No credential reads or live calls.
 `last_call_bridged` bridges observation, not typed refusals. `donkey.run()` or
 `typed_refusals()` remains the separate refusal boundary. This complete scripted
 stream does not change the default simulator's truncated-stream limitations.
+
+### 05 - typed-refusal-simulated
+
+```bash
+python "demos/human-made/adk/05 - typed-refusal-simulated.py"
+```
+
+The offline form of 02. `simulate(PIIDetected)` injects the captured refusal into
+the governed transport, and a real ADK `Runner` runs the call. With the 02 callback
+(`typed_refusals().resolve(error)`) the run raises `PIIDetected`; without any
+callback it raises an untyped error from LiteLLM, so the callback is what types it.
+The class name depends on the LiteLLM release (`APIError` on 1.102.4, `PermissionDeniedError`
+in CI), and the script does not assert it. No credentials or live calls.
+**You should see:** `with the callback PIIDetected` and `without the callback <untyped class>`.
+
+This does not show that the tag beats the cause chain. With the LiteLLM in this
+environment, the older `classify(err.response)` walk also types the simulated
+refusal; SDK 0.5.0 moved the example to the tag because newer LiteLLM releases build
+their exception with a bodyless synthetic response, which the cause-chain walk cannot read.
 
 ## If something goes wrong
 
