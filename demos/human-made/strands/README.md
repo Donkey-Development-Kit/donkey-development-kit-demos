@@ -29,7 +29,7 @@ set -a; source .env.local; set +a       # DONKEY_LLM_PROXY_URL / _CLIENT_ID / _C
 ```
 
 Change `"gpt-4o"` to a model your proxy routes (the provisioned DDK proxies
-route `gpt-5-mini`), and use a proxy whose upstream serves
+route `gpt-5.4-mini`), and use a proxy whose upstream serves
 `/chat/completions`.
 
 ## Scripts

@@ -368,7 +368,7 @@ checkouts instead of minting new ones:
 | `DONKEY_LLM_PROXY_URL` | `base_url` of a `[[proxy]]` entry in `../donkey-development-kit-acceptance/acceptance/proxies.toml`, **plus a trailing `/`** |
 | `DONKEY_LLM_PROXY_CLIENT_ID` / `_SECRET` | The `client_id_env` / `client_secret_env` names on that same entry, looked up in `../donkey-development-kit-acceptance/.env` |
 | `OPENAI_API_KEY` (human-made 01 only) | `OPENAI_KEY` in `../donkey-development-kit-provisioning/.env` |
-| `DEMO_MODEL` | The `model` on that same entry, e.g. `openai/gpt-5-mini` |
+| `DEMO_MODEL` | The `model` on that same entry, e.g. `openai/gpt-5.4-mini` |
 
 Start with `openai-model-routing`: it is the one tagged `responses`,
 `streaming` and `attribution`, which is what most demos exercise. Only one
@@ -391,7 +391,7 @@ set -a; source .env.local; set +a
 python "demos/human-made/openai/02 - basic-responses-gw.py"
 ```
 
-The provisioned proxies route `gpt-5-mini` only, while the human-made scripts
+The provisioned proxies route `gpt-5.4-mini` only, while the human-made scripts
 hardcode `model="gpt-4o"`. Expect a routing refusal or a `ModelSubstituted`
 until the script's model matches the proxy's.
 

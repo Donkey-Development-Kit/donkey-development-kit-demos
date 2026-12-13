@@ -22,7 +22,7 @@ set -a; source .env.local; set +a       # DONKEY_LLM_PROXY_URL / _CLIENT_ID / _C
 ```
 
 Change `"gpt-4o"` / `MODEL` to a model your proxy routes (the provisioned DDK
-proxies route `gpt-5-mini`).
+proxies route `gpt-5.4-mini`).
 
 **Async only.** The governed transport is `ChatOpenAI`'s `http_async_client`,
 so every gateway script uses `ainvoke` / `astream`. A sync `.invoke()` would
