@@ -26,7 +26,7 @@ def main() -> None:
         client = donkey.openai(sync=True)
         try:
             with donkey.simulate(ModelNotRoutable), donkey.run(id="copyable-routing"):
-                client.responses.create(model="gpt-5-mini", input="synthetic input")
+                client.responses.create(model="gpt-5.4-mini", input="synthetic input")
         except ModelNotRoutable as exc:
             assert not isinstance(exc, (PolicyViolation, UpstreamRequestError))
             assert exc.correlation_id == "copyable-routing"

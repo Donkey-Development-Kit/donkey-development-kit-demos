@@ -50,7 +50,7 @@ DONKEY_LLM_PROXY_URL=https://REPLACE-ME.example.invalid/model/anthropic-inbound/
 ## Three things that trip people up
 
 1. **The model id.** The scripts say `gpt-4o`. The provisioned DDK proxies route
-   `gpt-5-mini`. Change the `MODEL` constant (or the `"gpt-4o"` string) to a
+   `gpt-5.4-mini`. Change the `MODEL` constant (or the `"gpt-4o"` string) to a
    model your proxy routes, or expect a routing refusal / `ModelSubstituted`.
 2. **Filenames have spaces.** Always quote the path.
 3. **Policies decide refusals.** A `typed-refusals-live` script prints
